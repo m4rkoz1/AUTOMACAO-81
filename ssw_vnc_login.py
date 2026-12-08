@@ -4,6 +4,8 @@ import sys
 from pathlib import Path
 from playwright.async_api import async_playwright
 
+import login_ssw
+
 BASE_DIR = Path("/opt/automacao")
 STORAGE_FILE = BASE_DIR / "storage_state.json"
 
@@ -35,10 +37,15 @@ async def login_vnc():
 
         try:
             print("[VNC_LOGIN] Preenchendo credenciais...", flush=True)
-            await page.fill('input[name="f1"]', "GIA")
-            await page.fill('input[name="f2"]', "11571959700")
-            await page.fill('input[name="f3"]', "12345678")
-            await page.fill('input[name="f4"]', "123")
+            cfg = {
+                "dominio": "GIA",
+                "cpf": "11571959700",
+                "usuario": "12345678",
+                "senha": "123",
+            }
+            await login_ssw.preencher_credenciais(
+                page, cfg, lambda m: print(f"[VNC_LOGIN] {m}", flush=True)
+            )
         except Exception as e:
             print(f"[VNC_LOGIN] Erro ao preencher campos: {e}", flush=True)
 

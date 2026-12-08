@@ -21,6 +21,8 @@ except ImportError:
 
 from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeout
 
+import login_ssw
+
 # ─────────────────────────────────────────────────────
 #  CONFIGURAÇÕES
 # ─────────────────────────────────────────────────────
@@ -118,13 +120,13 @@ async def fazer_login(page, context=None):
         pass
 
     log("Preenchendo credenciais...")
-    await page.fill('input[name="f1"]', CONFIG["dominio"])
-    await page.fill('input[name="f2"]', CONFIG["cpf"])
-    await page.fill('input[name="f3"]', CONFIG["usuario"])
-    await page.fill('input[name="f4"]', CONFIG["senha"])
+    await login_ssw.preencher_credenciais(page, CONFIG, log)
 
-    log("Clicando em Login (►)...")
-    await page.click('a[id="5"]')
+    if await login_ssw.tem_recaptcha(page):
+        log("⚠ reCAPTCHA presente na tela de login.")
+
+    await login_ssw.clicar_play(page, log)
+    await _screenshot(page, "01a_login_preenchido")
 
     try:
         await page.wait_for_function(
@@ -142,6 +144,13 @@ async def fazer_login(page, context=None):
         except Exception:
             pass
         detalhe = f" Detalhes: {err_msg}" if err_msg else ""
+
+        # Login automático não passou (reCAPTCHA) → abre o navegador para login manual
+        if await login_ssw.abrir_login_manual(context, log):
+            if await login_ssw.validar_sessao_manual(page, log):
+                await _screenshot(page, "01_pos_login_manual")
+                return
+
         raise Exception(f"Login falhou! Verifique credenciais.{detalhe}")
 
     log(f"✔ Login OK → URL: {page.url}")
