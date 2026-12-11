@@ -6,8 +6,9 @@ from playwright.async_api import async_playwright
 
 import login_ssw
 
-BASE_DIR = Path("/opt/automacao")
+BASE_DIR = Path(__file__).parent
 STORAGE_FILE = BASE_DIR / "storage_state.json"
+
 
 async def login_vnc():
     os.environ["DISPLAY"] = ":99"
@@ -25,11 +26,24 @@ async def login_vnc():
             ]
         )
 
-        context = await browser.new_context(
-            viewport={"width": 1200, "height": 750},
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-            locale="pt-BR",
-        )
+        context_kwargs = {
+            "viewport": {"width": 1200, "height": 750},
+            "ignore_https_errors": True,
+            "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+            "locale": "pt-BR",
+        }
+        if STORAGE_FILE.exists():
+            try:
+                context_kwargs["storage_state"] = str(STORAGE_FILE)
+                print("[VNC_LOGIN] Carregando cookies existentes (preservando remember/SMS)...", flush=True)
+            except Exception:
+                pass
+
+        try:
+            context = await browser.new_context(**context_kwargs)
+        except Exception:
+            context_kwargs.pop("storage_state", None)
+            context = await browser.new_context(**context_kwargs)
 
         page = await context.new_page()
         print("[VNC_LOGIN] Navegando para ssw0422...", flush=True)
@@ -49,7 +63,7 @@ async def login_vnc():
         except Exception as e:
             print(f"[VNC_LOGIN] Erro ao preencher campos: {e}", flush=True)
 
-        print("[VNC_LOGIN] Pronto! Aguardando o usuario resolver o reCAPTCHA e clicar em Login...", flush=True)
+        print("[VNC_LOGIN] Pronto! Aguardando o usuario concluir o login (SMS ou reCAPTCHA)...", flush=True)
 
         # Aguarda ate o login ser concluido (sai de ssw0422) por ate 10 minutos
         try:
@@ -66,6 +80,7 @@ async def login_vnc():
         finally:
             await browser.close()
             print("[VNC_LOGIN] Browser finalizado.", flush=True)
+
 
 if __name__ == "__main__":
     asyncio.run(login_vnc())

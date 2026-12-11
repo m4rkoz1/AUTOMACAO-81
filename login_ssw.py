@@ -3,13 +3,21 @@
   LOGIN SSW COMPARTILHADO (automações 081 e 036)
 
   Funções usadas pelas automações:
+   - sessao_ativa(): valida de verdade se a sessão atual
+     acessa o menu01 do SSW (HTTP 200 + campo de filial,
+     evitando falso-positivo quando o SSW retorna 404).
    - preencher_credenciais(): preenche GIA / CPF / usuário / senha
-     conferindo se cada valor realmente entrou no campo.
-   - clicar_play(): clica no botão ► de Login (a[id="5"]),
-     com fallback via JavaScript.
-   - abrir_login_manual(): quando o login automático não passa
-     (ex.: reCAPTCHA), abre o navegador visível no display :99
-     (noVNC) e espera o usuário concluir o login manualmente.
+     conferindo se cada valor realmente entrou no campo e
+     mantendo "Lembrar CPF" marcado.
+   - clicar_play(): localiza e clica no botão ► de Login
+     independentemente do ID (a[id="6"], a[id="5"], etc.).
+   - tentar_login_automatico(): tenta logar automaticamente
+     preservando os cookies de dispositivo confiável (SMS /
+     remember) e salva storage_state.json se conseguir.
+   - abrir_login_manual(): somente quando o login automático
+     não consegue (ex.: novo código SMS ou reCAPTCHA), abre
+     o navegador visível no display :99 (noVNC) e aguarda o
+     usuário concluir manualmente.
 ===========================================================
 """
 
@@ -42,6 +50,56 @@ async def _valor_do_campo(page, seletor):
         return await page.input_value(seletor, timeout=3_000)
     except Exception:
         return None
+
+
+async def sessao_ativa(page, log_fn=None) -> bool:
+    """
+    Verifica de forma rigorosa se a sessão do SSW está realmente autenticada.
+    Quando a sessão de 24h expira, o SSW retorna HTTP 404 em /bin/menu01 sem
+    redirecionar para ssw0422 — portanto checamos status HTTP, texto de erro
+    e presença real do campo de filial do menu principal.
+    """
+    try:
+        if log_fn:
+            log_fn("Verificando se já existe sessão ativa...")
+        resp = await page.goto(_URL_MENU, wait_until="domcontentloaded", timeout=15_000)
+        status = resp.status if resp else 0
+        await asyncio.sleep(1)
+
+        if status != 200:
+            if log_fn:
+                log_fn(f"ℹ Sessão expirada ou inativa (HTTP {status} em {page.url}).")
+            return False
+
+        if "ssw0422" in page.url:
+            if log_fn:
+                log_fn("ℹ Redirecionado para tela de login (ssw0422).")
+            return False
+
+        check = await page.evaluate(
+            """() => {
+                const txt = (document.body && document.body.innerText) ? document.body.innerText : '';
+                const temErro404 = txt.includes('Página não encontrada') || txt.includes('404') && txt.length < 300;
+                const temMenu = !!(
+                    document.querySelector('input[id="2"]') ||
+                    document.querySelector('input[name="f2"]') ||
+                    document.querySelector('input[id="3"]')
+                );
+                return { temErro404, temMenu };
+            }"""
+        )
+        if check.get("temErro404") or not check.get("temMenu"):
+            if log_fn:
+                log_fn(f"ℹ Menu SSW não carregou (sessão expirada). URL: {page.url}")
+            return False
+
+        if log_fn:
+            log_fn(f"✔ Sessão já ativa/autenticada → URL: {page.url}")
+        return True
+    except Exception as e:
+        if log_fn:
+            log_fn(f"ℹ Falha ao verificar sessão ativa ({e}) — será feito novo login.")
+        return False
 
 
 async def preencher_credenciais(page, cfg, log_fn) -> bool:
@@ -81,48 +139,237 @@ async def preencher_credenciais(page, cfg, log_fn) -> bool:
             log_fn(f"⚠ {nome} não ficou preenchido na tela de login.")
             tudo_ok = False
 
+    # Garante checkbox "Lembrar CPF" marcado para preservar cookie remember
+    try:
+        chk = page.locator('input[name="f7"][type="checkbox"]')
+        if await chk.count() > 0 and not await chk.is_checked():
+            await chk.check(force=True)
+    except Exception:
+        pass
+
     return tudo_ok
 
 
 async def tem_recaptcha(page) -> bool:
-    """Indica se a tela de login exige reCAPTCHA (login automático impossível)."""
+    """Indica se a tela de login exige reCAPTCHA visível."""
     try:
         return await page.evaluate(
-            """() => !!document.querySelector('.g-recaptcha, iframe[src*="recaptcha"], #g-recaptcha')"""
+            """() => {
+                const el = document.querySelector('.g-recaptcha, iframe[src*="recaptcha"], #g-recaptcha');
+                if (!el) return false;
+                const st = window.getComputedStyle(el);
+                return st.display !== 'none' && st.visibility !== 'hidden' && el.offsetHeight > 0;
+            }"""
+        )
+    except Exception:
+        return False
+
+
+async def tem_campo_sms_visivel(page) -> bool:
+    """Indica se o SSW exibiu o campo de código SMS (f5) aguardando digitação."""
+    try:
+        return await page.evaluate(
+            """() => {
+                const f5 = document.querySelector('input[name="f5"]');
+                if (!f5) return false;
+                const st = window.getComputedStyle(f5);
+                const visivel = st.visibility !== 'hidden' && st.display !== 'none' && !f5.readOnly && !f5.disabled;
+                return visivel;
+            }"""
         )
     except Exception:
         return False
 
 
 async def clicar_play(page, log_fn) -> bool:
-    """Clica no botão ► de Login (a[id="5"]) com fallback via JavaScript."""
-    log_fn('Clicando no botão ► de Login (a[id="5"])...')
+    """
+    Clica no botão ► de Login (atualmente a[id="6"] com onclick ajaxEnvia('L', 0)),
+    usando seletores resilientes caso o SSW mude o ID novamente.
+    """
+    seletores = [
+        'a.imglnk[onclick*="ajaxEnvia(\'L\'"]',
+        'a.imglnk:has-text("►")',
+        'a[id="6"]',
+        'a[id="5"]',
+    ]
 
-    try:
-        await page.click('a[id="5"]', force=True, timeout=10_000)
-        log_fn("✔ Clique no ► realizado")
-        return True
-    except Exception as e_clique:
-        log_fn(f"⚠ Clique no ► falhou ({e_clique}) — tentando via JavaScript...")
+    for sel in seletores:
+        try:
+            loc = page.locator(sel)
+            if await loc.count() > 0:
+                log_fn(f"Clicando no botão ► de Login ({sel})...")
+                await loc.first.click(force=True, timeout=8_000)
+                log_fn(f"✔ Clique no ► realizado ({sel})")
+                return True
+        except Exception as e_clique:
+            log_fn(f"⚠ Clique em {sel} falhou ({e_clique}) — tentando próximo método...")
 
     try:
         resultado = await page.evaluate(
             """() => {
-                const btn = document.getElementById('5') || document.querySelector('a[id="5"]');
-                if (!btn) return 'botao-nao-encontrado';
-                try { btn.focus(); } catch (e) {}
-                btn.click();
-                return 'ok';
+                const links = Array.from(document.querySelectorAll('a.imglnk, a'));
+                const btn = links.find(a =>
+                    (a.getAttribute('onclick') || '').includes("ajaxEnvia('L'") ||
+                    (a.textContent || '').includes('►')
+                );
+                if (btn) {
+                    try { btn.focus(); } catch (e) {}
+                    btn.click();
+                    return 'ok-link:' + (btn.id || 'sem-id');
+                }
+                if (typeof ajaxEnvia === 'function') {
+                    ajaxEnvia('L', 0);
+                    return 'ok-ajaxEnvia';
+                }
+                return 'botao-nao-encontrado';
             }"""
         )
-        if resultado == "ok":
-            log_fn("✔ ► acionado via JavaScript")
+        if resultado.startswith("ok"):
+            log_fn(f"✔ ► acionado via JavaScript ({resultado})")
             return True
         log_fn(f"⚠ Botão ► não encontrado na página ({resultado})")
     except Exception as e_js:
         log_fn(f"⚠ JavaScript do ► falhou: {e_js}")
 
     return False
+
+
+async def tentar_login_automatico(page, context, cfg, log_fn, screenshot_fn=None) -> tuple[bool, str]:
+    """
+    Tenta autenticar automaticamente no SSW reaproveitando os cookies do contexto
+    atual (incluindo o cookie 'remember' gerado pelo código SMS).
+    Retorna (sucesso: bool, motivo_falha: str).
+    """
+    log_fn(f"Abrindo tela de login automático: {cfg['url_login']}")
+    resp = await page.goto(cfg["url_login"], wait_until="domcontentloaded", timeout=30_000)
+    if resp and resp.status >= 400:
+        log_fn(f"⚠ Resposta HTTP na tela de login: {resp.status}")
+
+    try:
+        await page.wait_for_load_state("networkidle", timeout=12_000)
+    except Exception:
+        pass
+
+    log_fn("Preenchendo credenciais para login automático...")
+    await preencher_credenciais(page, cfg, log_fn)
+
+    if await tem_recaptcha(page):
+        log_fn("⚠ reCAPTCHA presente na tela de login — necessário auxílio manual.")
+        if screenshot_fn:
+            await screenshot_fn(page, "ERRO_login_recaptcha")
+        return False, "reCAPTCHA exigido na tela de login"
+
+    if not await clicar_play(page, log_fn):
+        if screenshot_fn:
+            await screenshot_fn(page, "ERRO_login_botao")
+        return False, "Botão de login (►) não encontrado"
+
+    if screenshot_fn:
+        await screenshot_fn(page, "01a_login_preenchido")
+
+    # Aguarda sair de ssw0422, ou detectar pedido de SMS / reCAPTCHA / mensagem de erro
+    err_msg = ""
+    pediu_sms = False
+    pediu_recaptcha = False
+    limite = time.time() + 25
+
+    while time.time() < limite:
+        if "ssw0422" not in page.url:
+            break
+
+        if await tem_campo_sms_visivel(page):
+            pediu_sms = True
+            break
+
+        if await tem_recaptcha(page):
+            pediu_recaptcha = True
+            break
+
+        try:
+            err_msg = await page.evaluate(
+                """() => {
+                    const el = document.getElementById('errormsg');
+                    if (el && el.innerText.trim()) return el.innerText.trim();
+                    return '';
+                }"""
+            )
+            if err_msg:
+                break
+        except Exception:
+            pass
+
+        await asyncio.sleep(0.5)
+
+    if "ssw0422" not in page.url:
+        # Confirma que a nova sessão realmente acessa o menu01
+        await asyncio.sleep(1.5)
+        if await sessao_ativa(page, log_fn):
+            log_fn(f"✔ Login automático concluído com sucesso → URL: {page.url}")
+            if screenshot_fn:
+                await screenshot_fn(page, "01_pos_login")
+            if context:
+                try:
+                    await context.storage_state(path=str(STORAGE_FILE))
+                    log_fn("✔ Nova sessão salva com sucesso em storage_state.json.")
+                except Exception as e_save:
+                    log_fn(f"⚠ Não foi possível salvar storage_state: {e_save}")
+            return True, ""
+
+    if screenshot_fn:
+        await screenshot_fn(page, "ERRO_login")
+
+    if pediu_sms:
+        log_fn("⚠ SSW solicitou novo código SMS (campo f5 visível) — será solicitado auxílio manual.")
+        return False, "Código SMS solicitado pelo SSW"
+    if pediu_recaptcha:
+        log_fn("⚠ SSW solicitou reCAPTCHA após enviar credenciais — será solicitado auxílio manual.")
+        return False, "reCAPTCHA solicitado pelo SSW"
+    if err_msg:
+        log_fn(f"⚠ SSW retornou aviso no login automático: {err_msg}")
+        return False, err_msg
+
+    return False, "Não saiu da tela de login (ssw0422)"
+
+
+async def renovar_sessao_automaticamente(cfg, log_fn=None) -> tuple[bool, str]:
+    """
+    Executa apenas a tentativa de login automático em modo headless (sem abrir
+    navegador manual) para renovar o storage_state.json quando a sessão de 24h expira.
+    """
+    from playwright.async_api import async_playwright
+
+    def _log(msg):
+        if log_fn:
+            log_fn(msg)
+
+    async with async_playwright() as pw:
+        browser = await pw.chromium.launch(
+            headless=True,
+            args=[
+                "--no-sandbox",
+                "--disable-dev-shm-usage",
+                "--disable-blink-features=AutomationControlled",
+            ],
+        )
+        context_kwargs = {
+            "viewport": {"width": 1400, "height": 900},
+            "ignore_https_errors": True,
+            "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+            "locale": "pt-BR",
+        }
+        if STORAGE_FILE.exists():
+            context_kwargs["storage_state"] = str(STORAGE_FILE)
+
+        context = await browser.new_context(**context_kwargs)
+        page = await context.new_page()
+        page.on("dialog", lambda dialog: asyncio.create_task(dialog.accept()))
+
+        try:
+            if await sessao_ativa(page, _log):
+                return True, "Sessão já está ativa."
+            return await tentar_login_automatico(page, context, cfg, _log)
+        finally:
+            await browser.close()
 
 
 async def _disparar_navegador_manual(log_fn) -> bool:
@@ -156,16 +403,16 @@ async def _disparar_navegador_manual(log_fn) -> bool:
 async def abrir_login_manual(context, log_fn, timeout_s=TIMEOUT_LOGIN_MANUAL_S) -> bool:
     """
     Abre o navegador visível (noVNC) e aguarda o usuário concluir o login
-    manualmente. Quando o ssw_vnc_login.py salva a nova sessão em
-    storage_state.json, aplica os cookies no contexto atual.
+    manualmente (código SMS ou reCAPTCHA). Quando o ssw_vnc_login.py salva a
+    nova sessão em storage_state.json, aplica os cookies no contexto atual.
     """
     mtime_antes = STORAGE_FILE.stat().st_mtime if STORAGE_FILE.exists() else 0
 
-    log_fn("⚠ Login automático não concluiu — abrindo navegador para login manual (reCAPTCHA)...")
+    log_fn("⚠ Login automático não concluiu — solicitando auxílio manual (SMS / reCAPTCHA)...")
     if not await _disparar_navegador_manual(log_fn):
         return False
 
-    log_fn(f"👉 Resolva o reCAPTCHA e clique em ► no navegador. Aguardando até {timeout_s // 60} minutos...")
+    log_fn(f"👉 Acesse a aba Admin e conclua o login (SMS ou reCAPTCHA) no navegador. Aguardando até {timeout_s // 60} minutos...")
 
     inicio = time.time()
     while time.time() - inicio < timeout_s:
@@ -192,14 +439,7 @@ async def abrir_login_manual(context, log_fn, timeout_s=TIMEOUT_LOGIN_MANUAL_S) 
 
 async def validar_sessao_manual(page, log_fn) -> bool:
     """Depois do login manual, confirma se a sessão já acessa o menu do SSW."""
-    try:
-        await page.goto(_URL_MENU, wait_until="domcontentloaded", timeout=30_000)
-        await asyncio.sleep(1)
-    except Exception as e:
-        log_fn(f"⚠ Erro ao validar a sessão manual: {e}")
-        return False
-
-    if "ssw0422" not in page.url:
+    if await sessao_ativa(page, log_fn):
         log_fn(f"✔ Login manual OK → URL: {page.url}")
         return True
 

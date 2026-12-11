@@ -97,73 +97,26 @@ def _data_hoje() -> str:
 async def fazer_login(page, context=None):
     log("=== PASSO 1: LOGIN ===")
 
-    # Se já existir sessão ativa (ex: storage_state carregado), verifica menu01
-    try:
-        log("Verificando se já existe sessão ativa...")
-        await page.goto("https://tms.ssw.inf.br/bin/menu01", wait_until="domcontentloaded", timeout=12_000)
-        await asyncio.sleep(1)
-        if "ssw0422" not in page.url and ("menu01" in page.url or "ssw" in page.url):
-            log(f"✔ Sessão já ativa/autenticada → URL: {page.url}")
+    # 1) Verifica se a sessão salva ainda está realmente ativa (HTTP 200 + menu)
+    if await login_ssw.sessao_ativa(page, log):
+        return
+
+    # 2) Sessão expirou (ex.: após 24h) → tenta login automático usando o cookie remember (SMS)
+    log("Tentando login automático (reaproveitando dispositivo confiável / SMS)...")
+    ok_auto, motivo = await login_ssw.tentar_login_automatico(
+        page, context, CONFIG, log, screenshot_fn=_screenshot
+    )
+    if ok_auto:
+        return
+
+    # 3) Somente se o login automático falhar (novo SMS / reCAPTCHA / erro), pede auxílio manual
+    if await login_ssw.abrir_login_manual(context, log):
+        if await login_ssw.validar_sessao_manual(page, log):
+            await _screenshot(page, "01_pos_login_manual")
             return
-    except Exception:
-        pass
 
-    log(f"Abrindo: {CONFIG['url_login']}")
-
-    resp = await page.goto(CONFIG["url_login"], wait_until="domcontentloaded")
-    if resp and resp.status >= 400:
-        log(f"⚠ Resposta HTTP de login: {resp.status}")
-
-    try:
-        await page.wait_for_load_state("networkidle", timeout=15_000)
-    except PlaywrightTimeout:
-        pass
-
-    log("Preenchendo credenciais...")
-    await login_ssw.preencher_credenciais(page, CONFIG, log)
-
-    if await login_ssw.tem_recaptcha(page):
-        log("⚠ reCAPTCHA presente na tela de login.")
-
-    await login_ssw.clicar_play(page, log)
-    await _screenshot(page, "01a_login_preenchido")
-
-    try:
-        await page.wait_for_function(
-            "window.location.href.indexOf('ssw0422') === -1",
-            timeout=CONFIG["timeout_ms"]
-        )
-    except PlaywrightTimeout:
-        pass
-
-    if "ssw0422" in page.url:
-        await _screenshot(page, "ERRO_login")
-        err_msg = ""
-        try:
-            err_msg = await page.evaluate("() => document.getElementById('errormsg')?.innerText.trim() || ''")
-        except Exception:
-            pass
-        detalhe = f" Detalhes: {err_msg}" if err_msg else ""
-
-        # Login automático não passou (reCAPTCHA) → abre o navegador para login manual
-        if await login_ssw.abrir_login_manual(context, log):
-            if await login_ssw.validar_sessao_manual(page, log):
-                await _screenshot(page, "01_pos_login_manual")
-                return
-
-        raise Exception(f"Login falhou! Verifique credenciais.{detalhe}")
-
-    log(f"✔ Login OK → URL: {page.url}")
-    await _screenshot(page, "01_pos_login")
-
-    # Salva storage_state para reaproveitar
-    if context:
-        try:
-            storage_file = BASE_DIR / "storage_state.json"
-            await context.storage_state(path=str(storage_file))
-            log("✔ Sessão de autenticação salva com sucesso (storage_state.json).")
-        except Exception as e_save:
-            log(f"⚠ Não foi possível salvar storage_state: {e_save}")
+    detalhe = f" Detalhes: {motivo}" if motivo else ""
+    raise Exception(f"Login falhou!{detalhe}")
 
 
 # ─────────────────────────────────────────────────────

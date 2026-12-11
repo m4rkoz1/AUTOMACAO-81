@@ -213,10 +213,13 @@
         </div>
       </div>
 
-      <!-- Botão para abrir navegador visual no container -->
-      <div style="margin-top: 16px; display: flex; gap: 12px; align-items: center;">
+      <!-- Botões de login automático e navegador visual no container -->
+      <div style="margin-top: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <button id="btnAutoLogin" onclick="tentarLoginAutomatico()" class="btn btn-save" style="padding: 10px 18px; border-radius: 8px; font-weight: 600;">
+          🔄 Tentar Login Automático
+        </button>
         <button id="btnAbrirNav" onclick="abrirNavegadorSSW()" class="btn" style="background: var(--blue); color: white; padding: 10px 18px; border-radius: 8px; font-weight: 600;">
-          🖥 Abrir Navegador na Tela do reCAPTCHA
+          🖥 Abrir Navegador (Login Manual / SMS / reCAPTCHA)
         </button>
         <span id="navLoadingText" style="display: none; font-size: 0.85rem; color: var(--text2);">Iniciando navegador no container...</span>
       </div>
@@ -225,7 +228,7 @@
       <div id="vncContainer" style="display: none; margin-top: 16px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #000;">
         <div style="background: var(--bg2); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border);">
           <div style="font-size: 0.85rem; font-weight: 600; color: #7ee787; display: flex; align-items: center; gap: 8px;">
-            <span>👉 Clique na caixa "Não sou um robô" (reCAPTCHA) e clique no botão Login (►)</span>
+            <span>👉 Informe o código SMS ou resolva o reCAPTCHA e clique no botão Login (►)</span>
           </div>
           <button onclick="fecharNavegadorSSW()" style="background: var(--bg3); border: 1px solid var(--border); color: #ff7b72; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;">
             ✖ Fechar Navegador
@@ -235,7 +238,7 @@
       </div>
 
       <div style="margin-top: 14px; font-size: 0.85rem; color: var(--text2); line-height: 1.5;">
-        💡 <b>Como funciona:</b> Basta clicar em <b>"Abrir Navegador na Tela do reCAPTCHA"</b>, marcar a caixa "Não sou um robô" e entrar. O container salva a sessão e o Keep-Alive a mantém viva o dia todo automaticamente.
+        💡 <b>Como funciona:</b> Quando a sessão de 24h expira, o sistema <b>tenta relogar automaticamente</b> aproveitando o dispositivo confiável do código SMS. Ele só abre o navegador para auxílio manual se o SSW solicitar um novo código SMS ou reCAPTCHA.
       </div>
     </div>
 
@@ -408,6 +411,27 @@
     }
 
     let checkInterval = null;
+
+    async function tentarLoginAutomatico() {
+      const btn = document.getElementById('btnAutoLogin');
+      btn.disabled = true;
+      btn.innerText = '⏳ Tentando login automático...';
+      try {
+        const resp = await fetch('/api/ssw/relogar_auto', { method: 'POST' });
+        const data = await resp.json();
+        if (data.ok) {
+          mostrarAlerta('✔ Login automático concluído com sucesso! Sessão renovada.', true);
+          carregarStatusSSW();
+        } else {
+          mostrarAlerta('⚠ Login automático não concluiu (' + (data.motivo || 'auxílio manual necessário') + '). Use o botão "Abrir Navegador".', false);
+        }
+      } catch (e) {
+        mostrarAlerta('Erro ao tentar login automático: ' + e.message, false);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '🔄 Tentar Login Automático';
+      }
+    }
 
     async function abrirNavegadorSSW() {
       const btn = document.getElementById('btnAbrirNav');

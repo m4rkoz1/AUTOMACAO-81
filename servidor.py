@@ -31,6 +31,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 import automacao_ssw
 import automacao_036
+import login_ssw
 import upload_filebrowser
 
 # ─────────────────────────────────────────────────────
@@ -398,10 +399,32 @@ def api_filebrowser_testar():
 
 
 # ─────────────────────────────────────────────────────
-#  KEEP-ALIVE E STATUS SSW (Sessão Diária)
+#  KEEP-ALIVE E STATUS SSW (Sessão + Auto-Relogin)
 # ─────────────────────────────────────────────────────
+_ultimo_relogin_auto_falho = None
+
+
+def _resposta_menu_valida(r) -> bool:
+    """Confirma se a resposta HTTP de /bin/menu01 indica sessão realmente ativa."""
+    if r.status_code != 200:
+        return False
+    if "ssw0422" in str(r.url):
+        return False
+    txt = r.text or ""
+    if "Página não encontrada" in txt:
+        return False
+    return ('id="2"' in txt) or ('name="f2"' in txt) or ("menu01" in txt.lower())
+
+
 def keepalive_ssw_job():
-    """Mantém a sessão do SSW ativa no Proxmox enviando um ping a cada 8 minutos."""
+    """
+    Mantém a sessão do SSW ativa no Proxmox enviando um ping a cada 8 minutos.
+    Se a sessão expirar (ex.: após 24h, retornando HTTP 404), tenta renovar o
+    login automaticamente usando os cookies de dispositivo confiável (SMS/remember),
+    sem abrir navegador manual (auxílio manual só é aberto quando a automação roda
+    e o login automático falha).
+    """
+    global _ultimo_relogin_auto_falho
     storage_file = BASE_DIR / "storage_state.json"
     if not storage_file.exists():
         return
@@ -422,8 +445,33 @@ def keepalive_ssw_job():
             timeout=15.0,
             follow_redirects=True
         )
-        if "ssw0422" not in str(r.url) and r.status_code == 200:
-            pass
+        if _resposta_menu_valida(r):
+            _ultimo_relogin_auto_falho = None
+            return
+
+        # Sessão expirou (ex.: 24h) → tenta login automático silencioso com cooldown de 1h em caso de falha
+        agora = get_agora()
+        if _ultimo_relogin_auto_falho and (agora - _ultimo_relogin_auto_falho).total_seconds() < 3600:
+            return
+
+        if not GLOBAL_LOCK.acquire(blocking=False):
+            return
+        try:
+            adicionar_log(f"[KEEP-ALIVE] Sessão expirou (HTTP {r.status_code}). Tentando login automático...")
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+            ok, motivo = loop.run_until_complete(
+                login_ssw.renovar_sessao_automaticamente(automacao_ssw.CONFIG, log_fn=adicionar_log)
+            )
+            loop.close()
+            if ok:
+                _ultimo_relogin_auto_falho = None
+                adicionar_log("[KEEP-ALIVE] ✔ Sessão renovada automaticamente com sucesso!")
+            else:
+                _ultimo_relogin_auto_falho = agora
+                adicionar_log(f"[KEEP-ALIVE] ⚠ Renovação automática falhou ({motivo}). Auxílio manual será necessário.")
+        finally:
+            GLOBAL_LOCK.release()
     except Exception:
         pass
 
@@ -434,7 +482,7 @@ def api_ssw_status():
     if not storage_file.exists():
         return jsonify({
             "ativo": False,
-            "mensagem": "Nenhuma sessão salva no servidor. Execute 'python login_manual.py' no seu computador."
+            "mensagem": "Nenhuma sessão salva no servidor. Clique em 'Tentar Login Automático' ou 'Abrir Navegador'."
         })
     try:
         with open(storage_file, "r", encoding="utf-8") as f:
@@ -457,20 +505,49 @@ def api_ssw_status():
         mtime = datetime.fromtimestamp(os.path.getmtime(storage_file), TZ_BR)
         hora_str = mtime.strftime("%d/%m às %H:%M")
 
-        if "ssw0422" not in str(r.url) and r.status_code == 200:
+        if _resposta_menu_valida(r):
             return jsonify({
                 "ativo": True,
                 "login_em": hora_str,
-                "mensagem": f"Sessão ativa e válida (Login registrado em {hora_str}). Keep-alive mantendo a sessão viva o dia todo."
+                "mensagem": f"Sessão ativa e válida (Login registrado em {hora_str}). Renovação automática habilitada."
             })
         else:
             return jsonify({
                 "ativo": False,
                 "login_em": hora_str,
-                "mensagem": f"A sessão expirou no SSW (último login foi em {hora_str}). Clique em 'Abrir Navegador' para renovar."
+                "mensagem": f"A sessão expirou no SSW (HTTP {r.status_code}, último login em {hora_str}). Clique em 'Tentar Login Automático' ou 'Abrir Navegador'."
             })
     except Exception as e:
         return jsonify({"ativo": False, "mensagem": f"Erro ao testar sessão: {e}"})
+
+
+@app.route("/api/ssw/relogar_auto", methods=["POST"])
+def api_ssw_relogar_auto():
+    global _ultimo_relogin_auto_falho
+    logs = []
+    def coletar(m):
+        logs.append(m)
+        adicionar_log(f"[AUTO-LOGIN] {m}")
+
+    if not GLOBAL_LOCK.acquire(blocking=False):
+        return jsonify({"ok": False, "motivo": "Outra automação já está em execução no momento.", "logs": logs}), 409
+
+    try:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        ok, motivo = loop.run_until_complete(
+            login_ssw.renovar_sessao_automaticamente(automacao_ssw.CONFIG, log_fn=coletar)
+        )
+        loop.close()
+        if ok:
+            _ultimo_relogin_auto_falho = None
+        else:
+            _ultimo_relogin_auto_falho = get_agora()
+        return jsonify({"ok": ok, "motivo": motivo, "logs": logs})
+    except Exception as e:
+        return jsonify({"ok": False, "motivo": str(e), "logs": logs}), 500
+    finally:
+        GLOBAL_LOCK.release()
 
 
 _vnc_login_proc = None

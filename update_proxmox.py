@@ -37,6 +37,7 @@ def main():
         'servidor.py',
         'automacao_ssw.py',
         'automacao_036.py',
+        'login_ssw.py',
         'upload_filebrowser.py',
         'requirements.txt',
         'index.html',
