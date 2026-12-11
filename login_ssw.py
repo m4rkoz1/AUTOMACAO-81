@@ -415,23 +415,31 @@ async def abrir_login_manual(context, log_fn, timeout_s=TIMEOUT_LOGIN_MANUAL_S) 
     log_fn(f"👉 Acesse a aba Admin e conclua o login (SMS ou reCAPTCHA) no navegador. Aguardando até {timeout_s // 60} minutos...")
 
     inicio = time.time()
-    while time.time() - inicio < timeout_s:
-        await asyncio.sleep(5)
-        if not STORAGE_FILE.exists() or STORAGE_FILE.stat().st_mtime <= mtime_antes:
-            continue
+    try:
+        while time.time() - inicio < timeout_s:
+            await asyncio.sleep(2)
+            if not STORAGE_FILE.exists() or STORAGE_FILE.stat().st_mtime <= mtime_antes:
+                continue
 
-        await asyncio.sleep(2)
+            await asyncio.sleep(2)
+            try:
+                with open(STORAGE_FILE, "r", encoding="utf-8") as f:
+                    dados = json.load(f)
+                cookies = dados.get("cookies") or []
+                if cookies:
+                    await context.add_cookies(cookies)
+                    log_fn("✔ Sessão do login manual capturada.")
+                    return True
+            except Exception as e:
+                log_fn(f"⚠ Falha ao aplicar a sessão do login manual: {e}")
+                return False
+    except asyncio.CancelledError:
+        log_fn("⛔ Espera por login manual interrompida pelo usuário.")
         try:
-            with open(STORAGE_FILE, "r", encoding="utf-8") as f:
-                dados = json.load(f)
-            cookies = dados.get("cookies") or []
-            if cookies:
-                await context.add_cookies(cookies)
-                log_fn("✔ Sessão do login manual capturada.")
-                return True
-        except Exception as e:
-            log_fn(f"⚠ Falha ao aplicar a sessão do login manual: {e}")
-            return False
+            subprocess.run(["pkill", "-f", "ssw_vnc_login.py"], capture_output=True)
+        except Exception:
+            pass
+        raise
 
     log_fn("⚠ Tempo esgotado aguardando o login manual.")
     return False

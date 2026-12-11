@@ -1,301 +1,468 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Configurações Filebrowser / VPS — Automação SSW</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Configurações &amp; Sessão — SSW Automation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0d1117;
-      --bg2: #161b22;
-      --bg3: #21262d;
-      --border: #30363d;
-      --green: #2ea043;
-      --green-glow: rgba(46, 160, 67, 0.2);
-      --blue: #2f81f7;
-      --text: #e6edf3;
-      --text2: #8b949e;
-      --text3: #484f58;
-      --danger: #f85149;
+      --bg: #090d14;
+      --surface: #0f1520;
+      --surface-2: #161f2e;
+      --surface-3: #1d283a;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.15);
+      --amber: #f59e0b;
+      --text: #f1f5f9;
+      --text-2: #94a3b8;
+      --text-3: #64748b;
+      --radius: 12px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 32px;
-      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
-    .container {
-      max-width: 880px;
+
+    .page {
+      max-width: 1280px;
       margin: 0 auto;
+      padding: 24px 24px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
-    .header {
-      margin-bottom: 28px;
-    }
-    .header h1 {
-      font-size: 1.6rem;
-      font-weight: 700;
+
+    .page-head {
       display: flex;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
     }
-    .header p {
-      color: var(--text2);
-      font-size: 0.9rem;
-      margin-top: 6px;
+    .page-title { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.025em; }
+    .page-sub { font-size: 0.84rem; color: var(--text-2); margin-top: 4px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+      align-items: start;
     }
+
     .card {
-      background: var(--bg2);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      margin-bottom: 24px;
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
     }
     .card-title {
-      font-size: 1.1rem;
-      font-weight: 600;
-      margin-bottom: 16px;
       display: flex;
       align-items: center;
       gap: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
       color: var(--text);
     }
-    .form-group {
-      margin-bottom: 18px;
-    }
-    .form-group label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 6px;
-      color: var(--text2);
-    }
-    .input-wrapper {
-      position: relative;
-    }
-    input[type="text"], input[type="password"] {
-      width: 100%;
-      background: var(--bg3);
+    .card-title svg { width: 17px; height: 17px; color: var(--green); }
+
+    .status-banner {
+      padding: 14px 16px;
+      border-radius: 10px;
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 14px;
-      color: var(--text);
-      font-family: 'Inter', sans-serif;
-      font-size: 0.9rem;
-      transition: all 0.2s;
-    }
-    input[type="text"]:focus, input[type="password"]:focus {
-      outline: none;
-      border-color: var(--green);
-      box-shadow: 0 0 0 3px var(--green-glow);
-    }
-    .toggle-pass {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      color: var(--text2);
-      cursor: pointer;
-      font-size: 0.9rem;
-    }
-    .toggle-row {
       display: flex;
       align-items: center;
-      gap: 12px;
-      cursor: pointer;
-      user-select: none;
+      gap: 14px;
     }
-    .toggle-row input[type="checkbox"] {
+    .status-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--text-3);
+      flex-shrink: 0;
+    }
+    .status-dot.ok { background: var(--green); box-shadow: 0 0 10px rgba(16, 185, 129, 0.65); }
+    .status-dot.err { background: var(--red); box-shadow: 0 0 10px rgba(239, 68, 68, 0.65); }
+    .status-dot.warn { background: var(--amber); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-green { background: var(--green); color: #052e16; font-weight: 700; }
+    .btn-green:hover:not(:disabled) { background: #34d399; transform: translateY(-1px); }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .btn-blue:hover:not(:disabled) { background: #2563eb; transform: translateY(-1px); }
+    .btn-ghost { background: var(--surface-2); color: var(--text-2); border-color: var(--border); }
+    .btn-ghost:hover:not(:disabled) { color: var(--text); border-color: var(--border-strong); background: var(--surface-3); }
+    .btn-danger-ghost { background: var(--red-soft); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .btn-danger-ghost:hover:not(:disabled) { background: var(--red); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 0.77rem; border-radius: 7px; }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .info-note {
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      background: rgba(59, 130, 246, 0.06);
+      border: 1px solid rgba(59, 130, 246, 0.18);
+      font-size: 0.8rem;
+      color: var(--text-2);
+      line-height: 1.55;
+    }
+
+    /* ── FORM ── */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+      cursor: pointer;
+    }
+    .switch-row strong { font-size: 0.85rem; display: block; }
+    .switch-row span { font-size: 0.76rem; color: var(--text-2); }
+    .switch-row input[type="checkbox"] {
       width: 18px;
       height: 18px;
       accent-color: var(--green);
       cursor: pointer;
+      flex-shrink: 0;
     }
-    .toggle-row span {
-      font-size: 0.95rem;
-      font-weight: 500;
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
     }
-    .btn-row {
-      display: flex;
-      gap: 12px;
-      margin-top: 24px;
-    }
-    button.btn {
-      padding: 10px 20px;
-      border-radius: 8px;
-      font-family: 'Inter', sans-serif;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: all 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .btn-save {
-      background: var(--green);
-      color: white;
-    }
-    .btn-save:hover {
-      background: #238636;
-    }
-    .btn-test {
-      background: var(--bg3);
-      border-color: var(--border);
-      color: var(--text);
-    }
-    .btn-test:hover {
-      background: #30363d;
-      border-color: var(--text2);
-    }
-    .log-box {
-      background: #05070a;
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 0.76rem; font-weight: 600; color: var(--text-2); }
+    .input-wrap { position: relative; }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 16px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus, input[type="password"]:focus {
+      border-color: var(--green);
+      box-shadow: 0 0 0 2px var(--green-soft);
+    }
+    .toggle-pass {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-3);
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .toggle-pass:hover { color: var(--text); }
+
+    /* ── VNC FULL WIDTH ── */
+    .vnc-card {
+      display: none;
+      padding: 0;
+      overflow: hidden;
+      border-color: rgba(59, 130, 246, 0.35);
+    }
+    .vnc-card.show { display: block; }
+    .vnc-bar {
+      background: var(--surface-2);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .vnc-tip {
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: #6ee7b7;
+    }
+    #vncIframe {
+      width: 100%;
+      height: 680px;
+      border: none;
+      display: block;
+      background: #000;
+    }
+
+    /* ── SYNC LOG & HELP ── */
+    .log-box {
+      background: #06090f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.82rem;
+      font-size: 0.77rem;
+      min-height: 120px;
       max-height: 220px;
       overflow-y: auto;
-      color: #7ee787;
+      color: #6ee7b7;
       white-space: pre-wrap;
-    }
-    .alert-banner {
-      padding: 12px 16px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      margin-bottom: 20px;
-      display: none;
-    }
-    .alert-success { background: rgba(46,160,67,0.15); border: 1px solid var(--green); color: #7ee787; }
-    .alert-danger { background: rgba(248,81,73,0.15); border: 1px solid var(--danger); color: #ff7b72; }
-    .help-box {
-      font-size: 0.85rem;
-      color: var(--text2);
       line-height: 1.6;
     }
-    .help-box code {
-      background: var(--bg3);
+
+    details.help-details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+    }
+    details.help-details summary {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .help-body {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--text-2);
+      line-height: 1.7;
+    }
+    .help-body code {
+      background: var(--surface-2);
       padding: 2px 6px;
       border-radius: 4px;
-      color: var(--blue);
+      color: #60a5fa;
       font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.25s cubic-bezier(.34, 1.56, .64, 1);
+      z-index: 999;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.verde { border-color: var(--green); color: #6ee7b7; }
+    #toast.vermelho { border-color: var(--red); color: #fca5a5; }
+
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .page { padding: 16px 14px 32px; }
+      .form-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>⚙ Configuração de Sincronização com VPS (Filebrowser)</h1>
-      <p>Gerencie as credenciais da VPS para envio automático das planilhas após cada execução do SSW.</p>
+  <div class="page">
+
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Configurações &amp; Sessão SSW</h1>
+        <p class="page-sub">Autenticação automática SSW (SMS / reCAPTCHA) e sincronização de planilhas com a VPS</p>
+      </div>
     </div>
 
-    <div id="alertBanner" class="alert-banner"></div>
-
-    <!-- Card Status Sessão SSW -->
-    <div class="card" style="border-left: 4px solid var(--blue);">
-      <div class="card-title">
-        <span>🔐 Status da Sessão SSW (TMS)</span>
-        <button onclick="carregarStatusSSW()" style="margin-left: auto; background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-          🔄 Checar Status
-        </button>
+    <!-- NAVEGADOR EMBUTIDO (noVNC) — APARECE EM LARGURA TOTAL QUANDO ABERTO -->
+    <div class="card vnc-card" id="vncContainer">
+      <div class="vnc-bar">
+        <span class="vnc-tip">Informe o código SMS ou resolva o reCAPTCHA e clique em Login (►) — a sessão será capturada automaticamente</span>
+        <button class="btn btn-danger-ghost btn-sm" onclick="fecharNavegadorSSW()">Fechar Navegador</button>
       </div>
-      <div id="ssw-status-box" style="padding: 14px 18px; border-radius: 8px; background: var(--bg3); border: 1px solid var(--border); display: flex; align-items: center; gap: 14px;">
-        <div id="ssw-dot" style="width: 14px; height: 14px; border-radius: 50%; background: #8b949e; flex-shrink: 0;"></div>
-        <div style="flex: 1;">
-          <div id="ssw-status-title" style="font-weight: 600; font-size: 0.95rem;">Consultando sessão...</div>
-          <div id="ssw-status-desc" style="color: var(--text2); font-size: 0.85rem; margin-top: 2px;">Verificando conexão com o SSW</div>
-        </div>
-      </div>
+      <iframe id="vncIframe" src=""></iframe>
+    </div>
 
-      <!-- Botões de login automático e navegador visual no container -->
-      <div style="margin-top: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-        <button id="btnAutoLogin" onclick="tentarLoginAutomatico()" class="btn btn-save" style="padding: 10px 18px; border-radius: 8px; font-weight: 600;">
-          🔄 Tentar Login Automático
-        </button>
-        <button id="btnAbrirNav" onclick="abrirNavegadorSSW()" class="btn" style="background: var(--blue); color: white; padding: 10px 18px; border-radius: 8px; font-weight: 600;">
-          🖥 Abrir Navegador (Login Manual / SMS / reCAPTCHA)
-        </button>
-        <span id="navLoadingText" style="display: none; font-size: 0.85rem; color: var(--text2);">Iniciando navegador no container...</span>
-      </div>
+    <!-- DUAS COLUNAS: SESSÃO SSW + FILEBROWSER VPS -->
+    <div class="grid-2">
 
-      <!-- Container do Navegador Embutido (noVNC) -->
-      <div id="vncContainer" style="display: none; margin-top: 16px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #000;">
-        <div style="background: var(--bg2); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border);">
-          <div style="font-size: 0.85rem; font-weight: 600; color: #7ee787; display: flex; align-items: center; gap: 8px;">
-            <span>👉 Informe o código SMS ou resolva o reCAPTCHA e clique no botão Login (►)</span>
+      <!-- SESSÃO SSW -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--blue);"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Sessão SSW (TMS)
           </div>
-          <button onclick="fecharNavegadorSSW()" style="background: var(--bg3); border: 1px solid var(--border); color: #ff7b72; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;">
-            ✖ Fechar Navegador
+          <button class="btn btn-ghost btn-sm" onclick="carregarStatusSSW()">Verificar</button>
+        </div>
+
+        <div class="status-banner">
+          <div class="status-dot" id="ssw-dot"></div>
+          <div style="flex:1;">
+            <div id="ssw-status-title" style="font-weight:700; font-size:0.9rem;">Consultando sessão...</div>
+            <div id="ssw-status-desc" style="color:var(--text-2); font-size:0.79rem; margin-top:2px;">Verificando conexão com o SSW</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnAutoLogin" onclick="tentarLoginAutomatico()" class="btn btn-green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span id="btnAutoLoginTxt">Renovar Login Automático</span>
+          </button>
+
+          <button id="btnAbrirNav" onclick="abrirNavegadorSSW()" class="btn btn-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span>Login Manual (SMS / reCAPTCHA)</span>
           </button>
         </div>
-        <iframe id="vncIframe" src="" style="width: 100%; height: 700px; border: none; display: block;"></iframe>
-      </div>
 
-      <div style="margin-top: 14px; font-size: 0.85rem; color: var(--text2); line-height: 1.5;">
-        💡 <b>Como funciona:</b> Quando a sessão de 24h expira, o sistema <b>tenta relogar automaticamente</b> aproveitando o dispositivo confiável do código SMS. Ele só abre o navegador para auxílio manual se o SSW solicitar um novo código SMS ou reCAPTCHA.
-      </div>
-    </div>
+        <div id="navLoadingText" style="display:none; margin-top:10px; font-size:0.8rem; color:var(--text-2);">
+          Iniciando navegador visual no container...
+        </div>
 
-    <div class="card">
-      <div class="card-title">🔐 Acesso ao Filebrowser</div>
-      
-      <div class="form-group">
-        <label class="toggle-row">
-          <input type="checkbox" id="chkHabilitado">
-          <span>Ativar envio automático de planilhas para a VPS ao concluir a automação</span>
-        </label>
-      </div>
-
-      <div class="form-group">
-        <label for="txtBaseUrl">URL do Filebrowser na VPS</label>
-        <input type="text" id="txtBaseUrl" placeholder="https://1-filebrowser1.wvm3zj.easypanel.host">
-      </div>
-
-      <div class="form-group">
-        <label for="txtPasta">Pasta Destino no Filebrowser</label>
-        <input type="text" id="txtPasta" placeholder="home/opc/ti">
-      </div>
-
-      <div class="form-group">
-        <label for="txtUsuario">Usuário</label>
-        <input type="text" id="txtUsuario" placeholder="Digite seu usuário no Filebrowser">
-      </div>
-
-      <div class="form-group">
-        <label for="txtSenha">Senha</label>
-        <div class="input-wrapper">
-          <input type="password" id="txtSenha" placeholder="Digite sua senha no Filebrowser">
-          <button type="button" class="toggle-pass" onclick="toggleSenha()">👁</button>
+        <div class="info-note">
+          <strong>Renovação Automática:</strong> Após expirar (24h), o sistema sempre tenta logar automaticamente usando o dispositivo confiável do código SMS. O navegador manual só é necessário se o SSW pedir um novo código SMS ou reCAPTCHA.
         </div>
       </div>
 
-      <div class="btn-row">
-        <button class="btn btn-save" onclick="salvarConfig()">💾 Salvar Configurações</button>
-        <button class="btn btn-test" id="btnTestar" onclick="testarSincronizacao()">🚀 Testar e Sincronizar Agora</button>
+      <!-- FILEBROWSER VPS -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Sincronização VPS (Filebrowser)
+          </div>
+        </div>
+
+        <label class="switch-row">
+          <div>
+            <strong>Envio automático para a VPS</strong>
+            <span>Substitui automaticamente as planilhas na nuvem ao final de cada extração</span>
+          </div>
+          <input type="checkbox" id="chkHabilitado" />
+        </label>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="txtBaseUrl">URL do Filebrowser</label>
+            <input type="text" id="txtBaseUrl" placeholder="https://1-filebrowser1.wvm3zj.easypanel.host" />
+          </div>
+          <div class="form-group">
+            <label for="txtPasta">Pasta de Destino</label>
+            <input type="text" id="txtPasta" placeholder="home/opc/ti" />
+          </div>
+          <div class="form-group">
+            <label for="txtUsuario">Usuário</label>
+            <input type="text" id="txtUsuario" placeholder="Usuário do Filebrowser" />
+          </div>
+          <div class="form-group">
+            <label for="txtSenha">Senha</label>
+            <div class="input-wrap">
+              <input type="password" id="txtSenha" placeholder="Senha do Filebrowser" />
+              <button type="button" class="toggle-pass" onclick="toggleSenha()" title="Mostrar/ocultar senha">👁</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-green" onclick="salvarConfig()">Salvar Configurações</button>
+          <button class="btn btn-ghost" id="btnTestar" onclick="testarSincronizacao()">Testar e Sincronizar Agora</button>
+        </div>
       </div>
+
     </div>
 
+    <!-- LOG DE SINCRONIZAÇÃO -->
     <div class="card">
-      <div class="card-title">📋 Log de Sincronização</div>
-      <div id="logConsole" class="log-box">Aguardando comando ou execução...</div>
+      <div class="card-head" style="margin-bottom:12px;">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--text-2);"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          Log de Sincronização (Filebrowser)
+        </div>
+      </div>
+      <div id="logConsole" class="log-box">Aguardando comando de teste ou sincronização...</div>
     </div>
 
-    <div class="card">
-      <div class="card-title">💡 Como conectar ao Power BI</div>
-      <div class="help-box">
-        1. Abra o Filebrowser no seu navegador: <code>https://1-filebrowser1.wvm3zj.easypanel.host</code>.<br>
-        2. Navegue até a pasta <code>home/opc/ti</code>.<br>
-        3. Passe o mouse sobre a planilha desejada (ex: <code>RJO.xlsx</code>) e clique no ícone de <b>Compartilhar (Share)</b>.<br>
-        4. Desmarque o prazo de expiração (para o link ser permanente) e copie o <b>Link de Download Direto</b>.<br>
-        5. No Power BI Service / Desktop, selecione Obter Dados &gt; <b>Da Web</b> e cole o link copiado. Toda vez que a automação rodar aqui no Proxmox, o arquivo é substituído na VPS e o Power BI atualiza automaticamente!
+    <!-- GUIA POWER BI (COLAPSÁVEL) -->
+    <details class="help-details">
+      <summary>
+        <span>Guia rápido: Como conectar as planilhas no Power BI Service</span>
+        <span style="font-size:0.76rem; color:var(--text-3);">Clique para expandir</span>
+      </summary>
+      <div class="help-body">
+        1. Acesse o Filebrowser em <code>https://1-filebrowser1.wvm3zj.easypanel.host</code> e navegue até <code>home/opc/ti</code>.<br>
+        2. Passe o mouse sobre a planilha desejada (ex.: <code>RJO.xlsx</code>) e clique em <strong>Compartilhar (Share)</strong>.<br>
+        3. Desmarque a expiração para criar um link permanente e copie o <strong>Link de Download Direto</strong>.<br>
+        4. No Power BI, clique em <strong>Obter Dados &gt; Da Web</strong> e cole o link. Toda vez que a automação rodar no Proxmox, o arquivo é atualizado automaticamente na VPS.
       </div>
-    </div>
+    </details>
+
+  </div>
+
+  <div id="toast">
+    <span id="toast-icon">✔</span>
+    <span id="toast-msg">Mensagem</span>
   </div>
 
   <script>
@@ -304,12 +471,13 @@
       inp.type = inp.type === 'password' ? 'text' : 'password';
     }
 
-    function mostrarAlerta(msg, sucesso = true) {
-      const banner = document.getElementById('alertBanner');
-      banner.className = 'alert-banner ' + (sucesso ? 'alert-success' : 'alert-danger');
-      banner.innerText = msg;
-      banner.style.display = 'block';
-      setTimeout(() => { banner.style.display = 'none'; }, 6000);
+    function mostrarToast(msg, sucesso = true) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = sucesso ? '✔' : '✘';
+      document.getElementById('toast-msg').textContent = msg;
+      t.className = 'show ' + (sucesso ? 'verde' : 'vermelho');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.className = ''; }, 4500);
     }
 
     async function carregarConfig() {
@@ -321,9 +489,7 @@
         document.getElementById('txtPasta').value = data.pasta_remota || 'home/opc/ti';
         document.getElementById('txtUsuario').value = data.usuario || '';
         document.getElementById('txtSenha').value = data.senha || '';
-      } catch (e) {
-        console.error('Erro ao carregar configurações:', e);
-      }
+      } catch (e) {}
     }
 
     async function salvarConfig() {
@@ -334,7 +500,6 @@
         usuario: document.getElementById('txtUsuario').value.trim(),
         senha: document.getElementById('txtSenha').value
       };
-
       try {
         const resp = await fetch('/api/filebrowser/config', {
           method: 'POST',
@@ -342,41 +507,32 @@
           body: JSON.stringify(cfg)
         });
         const res = await resp.json();
-        if (res.ok) {
-          mostrarAlerta('✔ Configurações salvas com sucesso!', true);
-        } else {
-          mostrarAlerta('Erro ao salvar: ' + (res.msg || 'erro desconhecido'), false);
-        }
+        if (res.ok) mostrarToast('Configurações salvas com sucesso!', true);
+        else mostrarToast('Erro ao salvar: ' + (res.msg || 'erro desconhecido'), false);
       } catch (e) {
-        mostrarAlerta('Erro de conexão ao salvar: ' + e.message, false);
+        mostrarToast('Erro de conexão ao salvar: ' + e.message, false);
       }
     }
 
     async function testarSincronizacao() {
-      // Salva antes de testar
       await salvarConfig();
-
       const btn = document.getElementById('btnTestar');
       const consoleBox = document.getElementById('logConsole');
       btn.disabled = true;
-      btn.innerText = 'Enviando planilhas...';
-      consoleBox.innerText = 'Iniciando teste de conexão e envio de planilhas para a VPS...\n';
-
+      btn.textContent = 'Sincronizando...';
+      consoleBox.textContent = 'Iniciando teste de conexão e envio de planilhas para a VPS...\n';
       try {
         const resp = await fetch('/api/filebrowser/testar', { method: 'POST' });
         const res = await resp.json();
-        consoleBox.innerText = res.logs.join('\n');
-        if (res.ok) {
-          mostrarAlerta('✔ Planilhas sincronizadas com sucesso no Filebrowser!', true);
-        } else {
-          mostrarAlerta('✘ Ocorreu uma falha no envio. Veja o log abaixo.', false);
-        }
+        consoleBox.textContent = (res.logs || []).join('\n');
+        if (res.ok) mostrarToast('Planilhas sincronizadas com sucesso na VPS!', true);
+        else mostrarToast('Falha no envio. Verifique o log abaixo.', false);
       } catch (e) {
-        consoleBox.innerText += '\nErro na requisição: ' + e.message;
-        mostrarAlerta('Erro ao comunicar com o servidor: ' + e.message, false);
+        consoleBox.textContent += '\nErro na requisição: ' + e.message;
+        mostrarToast('Erro ao comunicar com o servidor: ' + e.message, false);
       } finally {
         btn.disabled = false;
-        btn.innerText = '🚀 Testar e Sincronizar Agora';
+        btn.textContent = 'Testar e Sincronizar Agora';
       }
     }
 
@@ -384,28 +540,27 @@
       const dot = document.getElementById('ssw-dot');
       const title = document.getElementById('ssw-status-title');
       const desc = document.getElementById('ssw-status-desc');
-      dot.style.background = '#8b949e';
+      dot.className = 'status-dot';
       title.textContent = 'Verificando com o SSW...';
-      title.style.color = '#e6edf3';
-
+      title.style.color = 'var(--text)';
       try {
         const resp = await fetch('/api/ssw/status');
         const data = await resp.json();
         if (data.ativo) {
-          dot.style.background = '#2ea043';
-          title.textContent = 'Sessão Ativa e Conectada ✔';
-          title.style.color = '#3fb950';
+          dot.className = 'status-dot ok';
+          title.textContent = 'Sessão Ativa e Conectada';
+          title.style.color = 'var(--green)';
           desc.textContent = data.mensagem;
         } else {
-          dot.style.background = '#f85149';
-          title.textContent = 'Sessão Expirada ou Inexistente ⚠';
-          title.style.color = '#f85149';
+          dot.className = 'status-dot err';
+          title.textContent = 'Sessão Expirada ou Inexistente';
+          title.style.color = '#f87171';
           desc.textContent = data.mensagem;
         }
       } catch (e) {
-        dot.style.background = '#e3b341';
+        dot.className = 'status-dot warn';
         title.textContent = 'Status Indisponível';
-        title.style.color = '#e3b341';
+        title.style.color = 'var(--amber)';
         desc.textContent = 'Erro ao consultar: ' + e.message;
       }
     }
@@ -414,22 +569,23 @@
 
     async function tentarLoginAutomatico() {
       const btn = document.getElementById('btnAutoLogin');
+      const txt = document.getElementById('btnAutoLoginTxt');
       btn.disabled = true;
-      btn.innerText = '⏳ Tentando login automático...';
+      txt.textContent = 'Autenticando...';
       try {
         const resp = await fetch('/api/ssw/relogar_auto', { method: 'POST' });
         const data = await resp.json();
         if (data.ok) {
-          mostrarAlerta('✔ Login automático concluído com sucesso! Sessão renovada.', true);
+          mostrarToast('Login automático concluído! Sessão renovada.', true);
           carregarStatusSSW();
         } else {
-          mostrarAlerta('⚠ Login automático não concluiu (' + (data.motivo || 'auxílio manual necessário') + '). Use o botão "Abrir Navegador".', false);
+          mostrarToast('Login automático falhou (' + (data.motivo || 'use Login Manual') + ').', false);
         }
       } catch (e) {
-        mostrarAlerta('Erro ao tentar login automático: ' + e.message, false);
+        mostrarToast('Erro ao tentar login automático: ' + e.message, false);
       } finally {
         btn.disabled = false;
-        btn.innerText = '🔄 Tentar Login Automático';
+        txt.textContent = 'Renovar Login Automático';
       }
     }
 
@@ -440,13 +596,14 @@
       const iframe = document.getElementById('vncIframe');
 
       btn.disabled = true;
-      loading.style.display = 'inline';
+      loading.style.display = 'block';
 
       try {
         await fetch('/api/ssw/abrir_navegador', { method: 'POST' });
         setTimeout(() => {
           iframe.src = window.location.protocol + '//' + window.location.hostname + ':6080/vnc_lite.html?autoconnect=true&resize=scale&reconnect=true';
-          vncBox.style.display = 'block';
+          vncBox.classList.add('show');
+          vncBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
           btn.disabled = false;
           loading.style.display = 'none';
 
@@ -458,7 +615,7 @@
               if (data.ativo) {
                 clearInterval(checkInterval);
                 checkInterval = null;
-                mostrarAlerta('🎉 Login concluído com sucesso! A sessão foi capturada e está ativa.', true);
+                mostrarToast('Login manual concluído! Sessão ativa e salva.', true);
                 fecharNavegadorSSW();
                 carregarStatusSSW();
               }
@@ -466,22 +623,17 @@
           }, 3000);
         }, 1500);
       } catch (e) {
-        mostrarAlerta('Erro ao iniciar navegador: ' + e.message, false);
+        mostrarToast('Erro ao iniciar navegador: ' + e.message, false);
         btn.disabled = false;
         loading.style.display = 'none';
       }
     }
 
     async function fecharNavegadorSSW() {
-      if (checkInterval) {
-        clearInterval(checkInterval);
-        checkInterval = null;
-      }
-      document.getElementById('vncContainer').style.display = 'none';
+      if (checkInterval) { clearInterval(checkInterval); checkInterval = null; }
+      document.getElementById('vncContainer').classList.remove('show');
       document.getElementById('vncIframe').src = '';
-      try {
-        await fetch('/api/ssw/fechar_navegador', { method: 'POST' });
-      } catch (e) {}
+      try { await fetch('/api/ssw/fechar_navegador', { method: 'POST' }); } catch (e) {}
       carregarStatusSSW();
     }
 
@@ -492,4 +644,3 @@
   </script>
 </body>
 </html>
-

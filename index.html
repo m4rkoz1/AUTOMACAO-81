@@ -1,856 +1,1168 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Automação SSW — 081 CTRCs</title>
+  <title>081 CTRCs — SSW Automation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0d1117;
-      --bg2: #161b22;
-      --bg3: #1c2330;
-      --border: #30363d;
-      --blue: #2f81f7;
-      --blue-glow: rgba(47, 129, 247, .25);
-      --green: #3fb950;
-      --green-glow: rgba(63, 185, 80, .25);
-      --red: #f85149;
-      --red-glow: rgba(248, 81, 73, .2);
-      --orange: #e3b341;
-      --text: #e6edf3;
-      --text2: #8b949e;
-      --text3: #484f58;
+      --bg: #090d14;
+      --surface: #0f1520;
+      --surface-2: #161f2e;
+      --surface-3: #1d283a;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-glow: rgba(59, 130, 246, 0.28);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --text: #f1f5f9;
+      --text-2: #94a3b8;
+      --text-3: #64748b;
       --radius: 12px;
-      --shadow: 0 8px 32px rgba(0, 0, 0, .45);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* ── TOPO ── */
-    header {
-      background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
-      border-bottom: 1px solid var(--border);
-      padding: 0 32px;
-      height: 64px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      backdrop-filter: blur(10px);
-    }
-
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 1.1rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .logo-icon {
-      width: 36px;
-      height: 36px;
-      background: linear-gradient(135deg, var(--blue), #58a6ff);
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.2rem;
-    }
-
-    .logo span {
-      color: var(--text2);
-      font-weight: 400;
-    }
-
-    .header-status {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: .85rem;
-      color: var(--text2);
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--text3);
-    }
-
-    .dot.verde {
-      background: var(--green);
-      box-shadow: 0 0 8px var(--green-glow);
-    }
-
-    .dot.amarelo {
-      background: var(--orange);
-      box-shadow: 0 0 8px rgba(227, 179, 65, .4);
-      animation: pulse .8s infinite;
-    }
-
-    .dot.vermelho {
-      background: var(--red);
-      box-shadow: 0 0 8px var(--red-glow);
-    }
-
-    @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1
-      }
-
-      50% {
-        opacity: .4
-      }
-    }
-
-    /* ── LAYOUT ── */
-    main {
+    .page {
       max-width: 1280px;
       margin: 0 auto;
-      padding: 32px 24px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: auto auto auto;
+      padding: 24px 24px 40px;
+      display: flex;
+      flex-direction: column;
       gap: 20px;
     }
 
-    /* ── CARDS ── */
-    .card {
-      background: var(--bg2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      box-shadow: var(--shadow);
-      transition: border-color .2s;
-    }
-
-    .card:hover {
-      border-color: #444c56;
-    }
-
-    .card-title {
-      font-size: .75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: .08em;
-      color: var(--text2);
-      margin-bottom: 16px;
+    /* ── PAGE HEADER / ACTION BAR ── */
+    .page-head {
       display: flex;
       align-items: center;
-      gap: 8px;
-    }
-
-    .card-title::before {
-      content: '';
-      display: block;
-      width: 3px;
-      height: 16px;
-      border-radius: 3px;
-      background: var(--blue);
-    }
-
-    /* ── CARDS DE MÉTRICA ── */
-    .metrics {
-      grid-column: 1 / -1;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      justify-content: space-between;
       gap: 16px;
+      flex-wrap: wrap;
     }
-
-    .metric {
-      background: var(--bg2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 24px;
-      position: relative;
-      overflow: hidden;
-      transition: transform .15s, border-color .2s;
+    .page-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
-
-    .metric:hover {
-      transform: translateY(-2px);
-      border-color: #444c56;
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
-
-    .metric::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, transparent 60%, rgba(47, 129, 247, .06));
-      pointer-events: none;
-    }
-
-    .metric-label {
-      font-size: .75rem;
-      color: var(--text2);
-      font-weight: 500;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-    }
-
-    .metric-value {
-      font-size: 1.6rem;
+    .page-title {
+      font-size: 1.35rem;
       font-weight: 800;
-      margin-top: 6px;
-      letter-spacing: -.03em;
-      line-height: 1.1;
+      letter-spacing: -0.025em;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      background: var(--accent-soft);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.28);
+    }
+    .page-sub {
+      font-size: 0.84rem;
+      color: var(--text-2);
+    }
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    .metric-sub {
-      font-size: .72rem;
-      color: var(--text2);
-      margin-top: 4px;
-      font-weight: 400;
+    /* ── PROGRESS BAR ── */
+    .run-progress {
+      height: 3px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.2s;
+      margin-top: -10px;
     }
-
-    .metric.blue .metric-value {
-      color: var(--blue);
+    .run-progress.show { opacity: 1; }
+    .run-progress-bar {
+      height: 100%;
+      width: 32%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #60a5fa);
+      animation: slideBar 1.3s infinite linear;
     }
+    @keyframes slideBar { 0% { transform: translateX(-110%); } 100% { transform: translateX(350%); } }
 
-    .metric.green .metric-value {
-      color: var(--green);
-    }
-
-    .metric.orange.metric-value {
-      color: var(--orange);
-    }
-
-    /* ── BOTÕES ── */
+    /* ── BUTTONS ── */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 10px 20px;
-      border-radius: 8px;
-      font-family: 'Inter', sans-serif;
-      font-size: .875rem;
+      padding: 9px 16px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
-      border: none;
-      transition: all .15s;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
       user-select: none;
       text-decoration: none;
       white-space: nowrap;
     }
-
+    .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
     .btn-primary {
-      background: var(--blue);
+      background: var(--accent);
       color: #fff;
-      box-shadow: 0 0 20px var(--blue-glow);
+      box-shadow: 0 4px 16px var(--accent-glow);
     }
+    .btn-primary:hover:not(:disabled) { background: #2563eb; transform: translateY(-1px); }
+    .btn-primary:disabled { background: var(--surface-3); color: var(--text-3); box-shadow: none; cursor: not-allowed; }
 
-    .btn-primary:hover {
-      background: #58a6ff;
-      transform: translateY(-1px);
-      box-shadow: 0 0 28px var(--blue-glow);
-    }
-
-    .btn-primary:active {
-      transform: translateY(0);
-    }
-
-    .btn-primary:disabled {
-      background: var(--text3);
-      box-shadow: none;
+    .btn-stop {
+      background: var(--surface-2);
+      color: var(--text-3);
+      border-color: var(--border);
       cursor: not-allowed;
+    }
+    .btn-stop.active {
+      background: var(--red);
+      color: #fff;
+      border-color: var(--red);
+      box-shadow: 0 4px 18px rgba(239, 68, 68, 0.42);
+      cursor: pointer;
+      animation: stopPulse 1.8s infinite;
+    }
+    .btn-stop.active:hover:not(:disabled) { background: #dc2626; transform: translateY(-1px); }
+    .btn-stop:disabled { opacity: 0.65; cursor: not-allowed; animation: none; }
+    @keyframes stopPulse {
+      0%, 100% { box-shadow: 0 4px 16px rgba(239, 68, 68, 0.38); }
+      50% { box-shadow: 0 4px 26px rgba(239, 68, 68, 0.65); }
     }
 
     .btn-green {
       background: var(--green);
-      color: #000;
-      box-shadow: 0 0 20px var(--green-glow);
+      color: #052e16;
+      font-weight: 700;
     }
-
-    .btn-green:hover {
-      background: #56d364;
-      transform: translateY(-1px);
-    }
+    .btn-green:hover:not(:disabled) { background: #34d399; transform: translateY(-1px); }
+    .btn-green:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .btn-ghost {
-      background: transparent;
-      color: var(--text2);
-      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+      border-color: var(--border);
     }
+    .btn-ghost:hover:not(:disabled) { color: var(--text); border-color: var(--border-strong); background: var(--surface-3); }
+    .btn-sm { padding: 6px 12px; font-size: 0.78rem; border-radius: 7px; }
+    .btn-icon { padding: 9px; }
 
-    .btn-ghost:hover {
-      background: var(--bg3);
-      color: var(--text);
-      border-color: #444c56;
-    }
-
-    .btn-danger {
-      background: transparent;
-      color: var(--red);
-      border: 1px solid var(--red);
-      padding: 6px 12px;
-      font-size: .8rem;
-    }
-
-    .btn-danger:hover {
-      background: var(--red-glow);
-    }
-
-    /* ── AGENDAMENTOS ── */
-    #painel-agendamentos {
-      grid-column: 1;
-    }
-
-    .checkbox-grid {
+    /* ── KPI STRIP ── */
+    .kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
     }
-
-    .time-checkbox {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg3);
+    .kpi {
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 4px;
-      cursor: pointer;
-      font-size: .85rem;
-      font-weight: 600;
-      color: var(--text2);
-      transition: all .2s;
-      user-select: none;
-    }
-
-    .time-checkbox:hover {
-      border-color: #444c56;
-      color: var(--text);
-    }
-
-    .time-checkbox input {
-      display: none;
-    }
-
-    .time-checkbox.checked {
-      background: rgba(47, 129, 247, .15);
-      border-color: var(--blue);
-      color: var(--blue);
-      box-shadow: 0 0 10px var(--blue-glow);
-    }
-
-    /* ── AÇÕES RÁPIDAS ── */
-    #painel-acoes {
-      grid-column: 2;
-    }
-
-    .action-grid {
+      border-radius: var(--radius);
+      padding: 16px 18px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 6px;
+      transition: border-color 0.15s;
     }
-
-    .action-card {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      background: var(--bg3);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px 20px;
-      transition: border-color .15s, background .15s;
-    }
-
-    .action-card:hover {
-      border-color: #444c56;
-      background: #1e2a3a;
-    }
-
-    .action-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.2rem;
-      flex-shrink: 0;
-    }
-
-    .icon-blue {
-      background: rgba(47, 129, 247, .15);
-    }
-
-    .icon-green {
-      background: rgba(63, 185, 80, .15);
-    }
-
-    .icon-orange {
-      background: rgba(227, 179, 65, .15);
-    }
-
-    .action-info {
-      flex: 1;
-    }
-
-    .action-info strong {
-      font-size: .9rem;
-      font-weight: 600;
-      display: block;
-    }
-
-    .action-info span {
-      font-size: .78rem;
-      color: var(--text2);
-    }
-
-    /* ── PROGRESS BAR ── */
-    .progress-wrap {
-      margin-top: 12px;
-      background: var(--bg3);
-      border-radius: 6px;
-      height: 4px;
-      overflow: hidden;
-      display: none;
-    }
-
-    .progress-wrap.show {
-      display: block;
-    }
-
-    .progress-bar {
-      height: 100%;
-      background: linear-gradient(90deg, var(--blue), #58a6ff);
-      border-radius: 6px;
-      animation: progressIndeterminate 1.5s infinite linear;
-      width: 30%;
-    }
-
-    @keyframes progressIndeterminate {
-      0% {
-        transform: translateX(-100%);
-      }
-
-      100% {
-        transform: translateX(400%);
-      }
-    }
-
-    /* ── LOGS ── */
-    #painel-logs {
-      grid-column: 1 / -1;
-    }
-
-    .log-container {
-      background: #010409;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      height: 320px;
-      overflow-y: auto;
-      padding: 12px 16px;
-      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
-      font-size: .78rem;
-      line-height: 1.7;
-      scroll-behavior: smooth;
-    }
-
-    .log-container::-webkit-scrollbar {
-      width: 6px;
-    }
-
-    .log-container::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    .log-container::-webkit-scrollbar-thumb {
-      background: var(--border);
-      border-radius: 3px;
-    }
-
-    .log-line {
-      word-break: break-all;
-    }
-
-    .log-line.ok {
-      color: var(--green);
-    }
-
-    .log-line.erro {
-      color: var(--red);
-    }
-
-    .log-line.aviso {
-      color: var(--orange);
-    }
-
-    .log-line.info {
-      color: var(--blue);
-    }
-
-    .log-line.default {
-      color: #7ee787;
-    }
-
-    .log-controls {
+    .kpi:hover { border-color: var(--border-strong); }
+    .kpi-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
     }
-
-    .auto-scroll-label {
+    .kpi-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: .8rem;
-      color: var(--text2);
-      cursor: pointer;
+    }
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--text-2);
+    }
+    .kpi-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--text-3);
+      flex-shrink: 0;
+    }
+    .kpi-dot.verde { background: var(--green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+    .kpi-dot.amarelo { background: var(--amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.7); animation: pulse 1s infinite; }
+    .kpi-dot.vermelho { background: var(--red); box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* ── WORKSPACE GRID ── */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      align-items: start;
     }
 
-    .toggle {
-      width: 36px;
-      height: 20px;
-      background: var(--bg3);
-      border-radius: 10px;
-      position: relative;
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .card-title svg { width: 16px; height: 16px; color: var(--accent); }
+    .unsaved-pill {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--amber);
+      background: var(--amber-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .unsaved-pill.show { display: inline-flex; }
+
+    /* ── SIMPLIFIED SCHEDULER ── */
+    .sched-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sched-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
+      margin-bottom: 6px;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .preset-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 600;
       cursor: pointer;
-      transition: background .2s;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: #60a5fa;
+      background: var(--accent-soft);
+    }
+    .preset-btn.danger:hover {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      background: var(--red-soft);
+    }
+
+    .range-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.15fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .field input, .field select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      outline: none;
+      width: 100%;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .custom-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .custom-row input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 10px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      outline: none;
+      width: 120px;
+    }
+    .custom-row input:focus { border-color: var(--accent); }
+
+    .summary-box {
+      background: rgba(59, 130, 246, 0.06);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .summary-text {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .summary-text span { color: #60a5fa; }
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-height: 92px;
+      overflow-y: auto;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.73rem;
+      color: var(--text-2);
+    }
+    .chip button {
+      background: none;
+      border: none;
+      color: var(--text-3);
+      cursor: pointer;
+      font-size: 0.85rem;
+      line-height: 1;
+      padding: 0 1px;
+    }
+    .chip button:hover { color: var(--red); }
+
+    .fine-toggle {
+      background: none;
+      border: none;
+      color: var(--text-2);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 0;
+    }
+    .fine-toggle:hover { color: var(--text); }
+
+    .fine-grid-wrap {
+      display: none;
+      padding-top: 8px;
+    }
+    .fine-grid-wrap.open { display: block; }
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+      gap: 6px;
+      user-select: none;
+    }
+    .time-slot {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 2px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-3);
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+    .time-slot:hover { border-color: var(--border-strong); color: var(--text); }
+    .time-slot.checked {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.55);
+      color: #60a5fa;
+      font-weight: 600;
+    }
+
+    .sched-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 4px;
+    }
+
+    /* ── FILES LIST ── */
+    .files-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s;
+    }
+    .file-row:hover { border-color: var(--border-strong); }
+    .file-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .filial-badge {
+      width: 42px;
+      height: 34px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(59, 130, 246, 0.25);
+      color: #60a5fa;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .filial-badge.missing {
+      background: var(--surface-3);
+      border-color: var(--border);
+      color: var(--text-3);
+    }
+    .file-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .file-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .file-info {
+      font-size: 0.74rem;
+      color: var(--text-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── TERMINAL LOGS ── */
+    .terminal-card {
+      padding: 0;
+      overflow: hidden;
+    }
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .term-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .term-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--text-3);
+      background: var(--bg);
+      padding: 2px 8px;
+      border-radius: 999px;
       border: 1px solid var(--border);
     }
-
-    .toggle.on {
-      background: var(--blue);
-      border-color: var(--blue);
+    .term-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-
+    .auto-scroll-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.78rem;
+      color: var(--text-2);
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle {
+      width: 34px;
+      height: 18px;
+      background: var(--bg);
+      border-radius: 999px;
+      position: relative;
+      border: 1px solid var(--border-strong);
+      transition: background 0.18s;
+    }
+    .toggle.on { background: var(--accent); border-color: var(--accent); }
     .toggle::after {
       content: '';
       position: absolute;
-      width: 14px;
-      height: 14px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
       background: #fff;
       top: 2px;
       left: 2px;
-      transition: left .2s;
+      transition: left 0.18s;
     }
+    .toggle.on::after { left: 18px; }
 
-    .toggle.on::after {
-      left: 18px;
+    .log-container {
+      background: #06090f;
+      height: 300px;
+      overflow-y: auto;
+      padding: 14px 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      line-height: 1.65;
     }
-
-    /* ── FOOTER ── */
-    footer {
-      text-align: center;
-      padding: 24px;
-      color: var(--text3);
-      font-size: .75rem;
-      border-top: 1px solid var(--border);
-      margin-top: 16px;
-    }
+    .log-container::-webkit-scrollbar { width: 6px; }
+    .log-container::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 3px; }
+    .log-line { white-space: pre-wrap; word-break: break-word; }
+    .log-line.ok { color: #34d399; }
+    .log-line.erro { color: #f87171; }
+    .log-line.aviso { color: #fbbf24; }
+    .log-line.info { color: #60a5fa; }
+    .log-line.default { color: #cbd5e1; }
 
     /* ── TOAST ── */
     #toast {
       position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: var(--bg3);
-      border: 1px solid var(--border);
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
       border-radius: 10px;
-      padding: 14px 20px;
-      font-size: .875rem;
-      font-weight: 500;
+      padding: 12px 18px;
+      font-size: 0.84rem;
+      font-weight: 600;
       display: flex;
       align-items: center;
-      gap: 10px;
-      box-shadow: var(--shadow);
+      gap: 9px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
       transform: translateY(80px);
       opacity: 0;
-      transition: all .3s cubic-bezier(.34, 1.56, .64, 1);
+      transition: all 0.25s cubic-bezier(.34, 1.56, .64, 1);
       z-index: 999;
-      max-width: 360px;
     }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.verde { border-color: var(--green); color: #6ee7b7; }
+    #toast.vermelho { border-color: var(--red); color: #fca5a5; }
+    #toast.aviso { border-color: var(--amber); color: #fcd34d; }
 
-    #toast.show {
-      transform: translateY(0);
-      opacity: 1;
+    @media (max-width: 960px) {
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+      .workspace { grid-template-columns: 1fr; }
     }
-
-    #toast.verde {
-      border-color: var(--green);
-    }
-
-    #toast.vermelho {
-      border-color: var(--red);
-    }
-
-    /* ── RESPONSIVO ── */
-    @media (max-width: 900px) {
-      main {
-        grid-template-columns: 1fr;
-      }
-
-      .metrics {
-        grid-template-columns: 1fr 1fr;
-      }
-
-      #painel-agendamentos,
-      #painel-acoes,
-      #painel-logs {
-        grid-column: 1;
-      }
-    }
-
-    @media (max-width: 500px) {
-      .metrics {
-        grid-template-columns: 1fr;
-      }
-
-      header {
-        padding: 0 16px;
-      }
-
-      main {
-        padding: 16px 12px;
-      }
+    @media (max-width: 600px) {
+      .page { padding: 16px 14px 32px; }
+      .kpis { grid-template-columns: 1fr; }
+      .range-box { grid-template-columns: 1fr 1fr; }
     }
   </style>
 </head>
-
 <body>
+  <div class="page">
 
-  <!-- ── HEADER ── -->
-  <header>
-    <div class="logo">
-      <div class="logo-icon">🚛</div>
-      Automação SSW <span>/ 081 CTRCs</span>
-    </div>
-    <div class="header-status">
-      <div class="dot" id="hd-dot"></div>
-      <span id="hd-status-text">Verificando...</span>
-    </div>
-  </header>
+    <!-- PAGE HEADER & PRIMARY ACTIONS -->
+    <div class="page-head">
+      <div class="page-title-wrap">
+        <div class="title-row">
+          <h1 class="page-title">081 — CTRCs Disponíveis para Entrega</h1>
+          <span class="tag">5 Filiais · RJO · FSP · TRA · BAR · ARA</span>
+        </div>
+        <p class="page-sub">Extração automatizada de relatórios SSW (opção 081) e sincronização com Power BI</p>
+      </div>
 
-  <!-- ── MAIN ── -->
-  <main>
+      <div class="head-actions">
+        <button class="btn btn-primary" id="btn-executar" onclick="executarAgora()">
+          <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span id="btn-executar-txt">Executar Agora</span>
+        </button>
 
-    <!-- ── MÉTRICAS ── -->
-    <div class="metrics">
-      <div class="metric blue">
-        <div class="metric-label">Status</div>
-        <div class="metric-value" id="m-status">—</div>
-        <div class="metric-sub">Sistema de automação</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">Última execução</div>
-        <div class="metric-value" style="font-size:1.1rem" id="m-ultimo">—</div>
-        <div class="metric-sub">Data e hora</div>
-      </div>
-      <div class="metric green">
-        <div class="metric-label">Próxima execução</div>
-        <div class="metric-value" style="font-size:1.1rem" id="m-proximo">—</div>
-        <div class="metric-sub">Agendada</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">Planilha RJO</div>
-        <div class="metric-value" style="font-size:1rem" id="m-rjo">—</div>
-        <div class="metric-sub" id="m-rjo-sub">Verificando...</div>
+        <button class="btn btn-stop" id="btn-parar" onclick="pararAgora()" disabled title="Interrompe a automação imediatamente">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+          <span id="btn-parar-txt">Parar</span>
+        </button>
+
+        <button class="btn btn-ghost btn-icon" onclick="atualizarTudo()" title="Atualizar dados do painel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
       </div>
     </div>
 
-    <!-- ── AGENDAMENTOS ── -->
-    <div class="card" id="painel-agendamentos">
-      <div class="card-title">⏰ Horários de Execução</div>
+    <div class="run-progress" id="prog-exec">
+      <div class="run-progress-bar"></div>
+    </div>
 
-      <div class="checkbox-grid" id="schedule-grid">
-        <!-- JS will populate checkboxes here -->
+    <!-- KPI CARDS -->
+    <div class="kpis">
+      <div class="kpi">
+        <div class="kpi-top"><span>Status</span></div>
+        <div class="kpi-val"><span class="kpi-dot" id="kpi-dot"></span><span id="m-status">—</span></div>
+        <div class="kpi-sub" id="m-status-sub">Aguardando comando</div>
       </div>
-
-      <button class="btn btn-green" style="width:100%" onclick="salvarAgendamentos()">
-        💾 Salvar Agendamentos
-      </button>
-      <div class="progress-wrap" id="prog-salvar">
-        <div class="progress-bar"></div>
+      <div class="kpi">
+        <div class="kpi-top"><span>Última Execução</span></div>
+        <div class="kpi-val" id="m-ultimo" style="font-size:1.05rem">—</div>
+        <div class="kpi-sub">Horário de Brasília</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-top"><span>Próxima Execução</span></div>
+        <div class="kpi-val" id="m-proximo" style="font-size:1.05rem; color: var(--green);">—</div>
+        <div class="kpi-sub" id="m-agenda-count">Sem horários ativos</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-top"><span>Planilhas Prontas</span></div>
+        <div class="kpi-val" id="m-filiais">—</div>
+        <div class="kpi-sub" id="m-rjo-sub">Verificando arquivos...</div>
       </div>
     </div>
 
-    <!-- ── AÇÕES RÁPIDAS ── -->
-    <div class="card" id="painel-acoes">
-      <div class="card-title">⚡ Ações</div>
-      <div class="action-grid">
+    <!-- WORKSPACE: AGENDAMENTO + PLANILHAS -->
+    <div class="workspace">
 
-        <div class="action-card">
-          <div class="action-icon icon-blue">▶</div>
-          <div class="action-info">
-            <strong>Executar Agora</strong>
-            <span>Roda a automação imediatamente, sem aguardar horário</span>
+      <!-- AGENDAMENTO SIMPLIFICADO -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Agendamento Simplificado
           </div>
-          <button class="btn btn-primary" id="btn-executar" onclick="executarAgora()">
-            Executar
-          </button>
+          <span class="unsaved-pill" id="unsaved-pill">● Alterações não salvas</span>
         </div>
 
-        <div class="action-card">
-          <div class="action-icon icon-green">📊</div>
-          <div class="action-info">
-            <strong>Abrir RJO.xlsx</strong>
-            <span>Abre a planilha destino no Excel</span>
+        <div class="sched-section">
+          <div>
+            <div class="sched-label">Atalhos Rápidos (1 clique)</div>
+            <div class="presets">
+              <button class="preset-btn" onclick="aplicarPreset('00:00', '23:30', 30)">24h · a cada 30m</button>
+              <button class="preset-btn" onclick="aplicarPreset('06:00', '22:00', 30)">06h–22h · 30m</button>
+              <button class="preset-btn" onclick="aplicarPreset('07:00', '19:00', 60)">07h–19h · 1h</button>
+              <button class="preset-btn" onclick="aplicarPreset('08:00', '18:00', 30)">08h–18h · 30m</button>
+              <button class="preset-btn danger" onclick="limparHorarios()">Limpar tudo</button>
+            </div>
           </div>
-          <button class="btn btn-ghost" onclick="abrirRjo()">
-            Abrir
-          </button>
+
+          <div>
+            <div class="sched-label">Gerar por Faixa de Horário</div>
+            <div class="range-box">
+              <div class="field">
+                <label for="inp-inicio">Das</label>
+                <input type="time" id="inp-inicio" value="06:00" />
+              </div>
+              <div class="field">
+                <label for="inp-fim">Até</label>
+                <input type="time" id="inp-fim" value="22:00" />
+              </div>
+              <div class="field">
+                <label for="inp-passo">Repetir a cada</label>
+                <select id="inp-passo">
+                  <option value="15">15 minutos</option>
+                  <option value="30" selected>30 minutos</option>
+                  <option value="60">1 hora</option>
+                  <option value="120">2 horas</option>
+                  <option value="180">3 horas</option>
+                  <option value="240">4 horas</option>
+                  <option value="360">6 horas</option>
+                </select>
+              </div>
+              <button class="btn btn-ghost" onclick="aplicarFaixa()">Aplicar Faixa</button>
+            </div>
+          </div>
+
+          <div class="summary-box">
+            <div class="summary-top">
+              <div class="summary-text" id="sched-summary">Carregando agenda...</div>
+              <div class="custom-row">
+                <input type="time" id="inp-avulso" value="08:00" title="Adicionar horário específico" />
+                <button class="btn btn-ghost btn-sm" onclick="adicionarAvulso()">+ Horário</button>
+              </div>
+            </div>
+            <div class="chips-wrap" id="chips-wrap"></div>
+          </div>
+
+          <div>
+            <button class="fine-toggle" id="btn-fine-toggle" onclick="toggleGradeFina()">
+              <span id="fine-arrow">▸</span> Ajuste fino manual (grade de 30 em 30 min — clique ou arraste)
+            </button>
+            <div class="fine-grid-wrap" id="fine-grid-wrap">
+              <div class="checkbox-grid" id="schedule-grid"></div>
+            </div>
+          </div>
+
+          <div class="sched-footer">
+            <span style="font-size: 0.76rem; color: var(--text-3);" id="sched-hint">Clique em salvar para aplicar ao agendador</span>
+            <button class="btn btn-green" id="btn-salvar" onclick="salvarAgendamentos()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+              Salvar Agendamentos
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLANILHAS DISPONÍVEIS -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Planilhas por Filial
+          </div>
+          <span style="font-size: 0.75rem; color: var(--text-3);">Download direto (.xlsx)</span>
         </div>
 
-        <div class="action-card">
-          <div class="action-icon icon-orange">🔄</div>
-          <div class="action-info">
-            <strong>Atualizar Painel</strong>
-            <span>Recarrega status e métricas</span>
-          </div>
-          <button class="btn btn-ghost" onclick="atualizarStatus()">
-            Atualizar
-          </button>
+        <div class="files-list" id="lista-planilhas">
+          <span style="color: var(--text-3); font-size: 0.82rem;">Carregando planilhas...</span>
         </div>
+      </div>
 
-      </div>
-      <div class="progress-wrap" id="prog-exec">
-        <div class="progress-bar"></div>
-      </div>
     </div>
 
-    <!-- ── DOWNLOADS ── -->
-    <div class="card" style="grid-column: 1 / -1;" id="painel-downloads">
-      <div class="card-title">📥 Planilhas Disponíveis</div>
-      <div style="display:flex; flex-wrap:wrap; gap:12px;" id="lista-planilhas">
-        <span style="color:var(--text3); font-size:0.85rem;">Verificando...</span>
-      </div>
-    </div>
-
-    <!-- ── LOGS ── -->
-    <div class="card" id="painel-logs">
-      <div class="log-controls">
-        <div class="card-title" style="margin:0">📋 Log de Execução</div>
-        <div style="display:flex;gap:12px;align-items:center">
-          <label class="auto-scroll-label">
+    <!-- TERMINAL DE LOGS -->
+    <div class="card terminal-card">
+      <div class="terminal-bar">
+        <div class="term-left">
+          <div class="card-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            Console de Execução
+          </div>
+          <span class="term-count" id="log-count">0 linhas</span>
+        </div>
+        <div class="term-right">
+          <label class="auto-scroll-label" onclick="toggleAutoScroll()">
             <span>Auto-scroll</span>
-            <div class="toggle on" id="toggle-scroll" onclick="toggleAutoScroll()"></div>
+            <div class="toggle on" id="toggle-scroll"></div>
           </label>
-          <button class="btn btn-ghost" style="padding:6px 12px;font-size:.8rem" onclick="limparLog()">
-            🗑 Limpar
-          </button>
+          <button class="btn btn-ghost btn-sm" onclick="copiarLog()">Copiar</button>
+          <button class="btn btn-ghost btn-sm" onclick="limparLog()">Limpar</button>
         </div>
       </div>
       <div class="log-container" id="log-box"></div>
     </div>
 
-  </main>
+  </div>
 
-  <footer>
-    Automação SSW v1.0 — GIA / 12345678 — 081 CTRCs Disponíveis para Entrega
-  </footer>
-
-  <!-- ── TOAST ── -->
   <div id="toast">
     <span id="toast-icon">✔</span>
     <span id="toast-msg">Mensagem</span>
   </div>
 
   <script>
-    // ──────────────────────────────────────────────────────
-    //  ESTADO
-    // ──────────────────────────────────────────────────────
     let agendamentos = [];
+    let agendamentosSalvos = '[]';
     let autoScroll = true;
     let logTotal = 0;
-    let pollingStatus = null;
-    let pollingLogs = null;
     let estaRodando = false;
+    let estaParando = false;
+    let dragMode = null;
 
-    // ──────────────────────────────────────────────────────
-    //  TOAST
-    // ──────────────────────────────────────────────────────
-    function mostrarToast(msg, tipo = 'ok') {
-      const t = document.getElementById('toast');
-      const ic = document.getElementById('toast-icon');
-      const mx = document.getElementById('toast-msg');
-      ic.textContent = tipo === 'ok' ? '✔' : tipo === 'erro' ? '✘' : 'ℹ';
-      mx.textContent = msg;
-      t.className = `show ${tipo === 'ok' ? 'verde' : tipo === 'erro' ? 'vermelho' : ''}`;
-      setTimeout(() => { t.className = ''; }, 3500);
+    const todosHorarios = [];
+    for (let h = 0; h < 24; h++) {
+      for (let m = 0; m < 60; m += 30) {
+        todosHorarios.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+      }
     }
 
-    // ──────────────────────────────────────────────────────
-    //  STATUS
-    // ──────────────────────────────────────────────────────
+    function mostrarToast(msg, tipo = 'ok') {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-icon').textContent = tipo === 'ok' ? '✔' : tipo === 'erro' ? '✘' : '⚠';
+      document.getElementById('toast-msg').textContent = msg;
+      t.className = `show ${tipo === 'ok' ? 'verde' : tipo === 'erro' ? 'vermelho' : 'aviso'}`;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.className = ''; }, 3600);
+    }
+
+    function toMin(hhmm) {
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function fromMin(total) {
+      const h = Math.floor(total / 60) % 24;
+      const m = total % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatBytes(b) {
+      if (!b) return '—';
+      if (b < 1024) return `${b} B`;
+      return `${(b / 1024).toFixed(1)} KB`;
+    }
+
+    function marcarNaoSalvo() {
+      const atual = JSON.stringify(agendamentos.map(a => a.hora));
+      const dirty = atual !== agendamentosSalvos;
+      document.getElementById('unsaved-pill').classList.toggle('show', dirty);
+    }
+
+    function ordenarUnicos(listaHoras) {
+      const set = new Set(listaHoras.filter(h => /^\d{2}:\d{2}$/.test(h)));
+      return Array.from(set).sort().map(hora => ({ hora }));
+    }
+
+    function descreverAgenda(lista) {
+      const n = lista.length;
+      if (n === 0) return 'Nenhum horário agendado';
+      if (n === 1) return `<span>1 horário ativo</span> · às ${lista[0].hora}`;
+      const mins = lista.map(a => toMin(a.hora));
+      let passo = mins[1] - mins[0];
+      let regular = passo > 0;
+      for (let i = 2; i < mins.length; i++) {
+        if (mins[i] - mins[i - 1] !== passo) { regular = false; break; }
+      }
+      if (regular) {
+        const passoTxt = passo >= 60 && passo % 60 === 0 ? `${passo / 60}h` : `${passo} min`;
+        return `<span>${n} horários ativos</span> · ${lista[0].hora} até ${lista[n - 1].hora} (a cada ${passoTxt})`;
+      }
+      return `<span>${n} horários ativos</span> · de ${lista[0].hora} até ${lista[n - 1].hora} (personalizado)`;
+    }
+
+    function renderizarAgenda() {
+      document.getElementById('sched-summary').innerHTML = descreverAgenda(agendamentos);
+      document.getElementById('m-agenda-count').textContent = agendamentos.length
+        ? `${agendamentos.length} horário(s) configurado(s)`
+        : 'Nenhum horário configurado';
+
+      const chips = document.getElementById('chips-wrap');
+      chips.innerHTML = '';
+      agendamentos.forEach(a => {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        chip.innerHTML = `${a.hora}<button title="Remover ${a.hora}" onclick="removerHorario('${a.hora}')">&times;</button>`;
+        chips.appendChild(chip);
+      });
+
+      // Atualiza grade fina
+      const grid = document.getElementById('schedule-grid');
+      grid.innerHTML = '';
+      const ativos = new Set(agendamentos.map(a => a.hora));
+      todosHorarios.forEach(hora => {
+        const el = document.createElement('div');
+        el.className = `time-slot ${ativos.has(hora) ? 'checked' : ''}`;
+        el.textContent = hora;
+        el.onmousedown = (e) => {
+          e.preventDefault();
+          dragMode = !ativos.has(hora);
+          definirHorario(hora, dragMode);
+        };
+        el.onmouseenter = () => {
+          if (dragMode !== null) definirHorario(hora, dragMode);
+        };
+        grid.appendChild(el);
+      });
+
+      marcarNaoSalvo();
+    }
+
+    window.addEventListener('mouseup', () => { dragMode = null; });
+
+    function definirHorario(hora, ativo) {
+      const set = new Set(agendamentos.map(a => a.hora));
+      if (ativo) set.add(hora);
+      else set.delete(hora);
+      agendamentos = ordenarUnicos(Array.from(set));
+      renderizarAgenda();
+    }
+
+    function removerHorario(hora) {
+      definirHorario(hora, false);
+    }
+
+    function aplicarPreset(inicio, fim, passoMin) {
+      document.getElementById('inp-inicio').value = inicio;
+      document.getElementById('inp-fim').value = fim;
+      document.getElementById('inp-passo').value = String(passoMin);
+      aplicarFaixa();
+    }
+
+    function aplicarFaixa() {
+      const ini = document.getElementById('inp-inicio').value;
+      const fim = document.getElementById('inp-fim').value;
+      const passo = parseInt(document.getElementById('inp-passo').value, 10);
+      if (!ini || !fim || !passo) return;
+
+      const mIni = toMin(ini);
+      const mFim = toMin(fim);
+      if (mFim < mIni) {
+        mostrarToast('O horário final deve ser maior ou igual ao inicial.', 'aviso');
+        return;
+      }
+      const gerados = [];
+      for (let t = mIni; t <= mFim; t += passo) {
+        gerados.push(fromMin(t));
+      }
+      agendamentos = ordenarUnicos(gerados);
+      renderizarAgenda();
+      mostrarToast(`${agendamentos.length} horários selecionados. Clique em "Salvar Agendamentos".`, 'ok');
+    }
+
+    function adicionarAvulso() {
+      const h = document.getElementById('inp-avulso').value;
+      if (!h) return;
+      definirHorario(h, true);
+    }
+
+    function limparHorarios() {
+      agendamentos = [];
+      renderizarAgenda();
+    }
+
+    function toggleGradeFina() {
+      const wrap = document.getElementById('fine-grid-wrap');
+      const open = wrap.classList.toggle('open');
+      document.getElementById('fine-arrow').textContent = open ? '▾' : '▸';
+    }
+
+    async function carregarAgendamentos() {
+      try {
+        const r = await fetch('/api/agendamentos');
+        agendamentos = ordenarUnicos((await r.json()).map(a => a.hora));
+        agendamentosSalvos = JSON.stringify(agendamentos.map(a => a.hora));
+        renderizarAgenda();
+      } catch (e) {}
+    }
+
+    async function salvarAgendamentos() {
+      const btn = document.getElementById('btn-salvar');
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/agendamentos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ agendamentos })
+        });
+        const d = await r.json();
+        if (d.ok) {
+          agendamentosSalvos = JSON.stringify(agendamentos.map(a => a.hora));
+          marcarNaoSalvo();
+          mostrarToast(`Agenda salva com ${d.quantidade} horário(s)!`, 'ok');
+          await atualizarStatus();
+        }
+      } catch (e) {
+        mostrarToast('Erro ao salvar agendamentos.', 'erro');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     async function atualizarStatus() {
       try {
         const r = await fetch('/api/status');
         const d = await r.json();
+        estaRodando = !!d.rodando;
+        estaParando = !!d.parando;
 
-        estaRodando = d.rodando;
+        const dot = document.getElementById('kpi-dot');
+        const st = document.getElementById('m-status');
+        const sub = document.getElementById('m-status-sub');
 
-        // Header
-        const dot = document.getElementById('hd-dot');
-        const hdTxt = document.getElementById('hd-status-text');
         if (d.rodando) {
-          dot.className = 'dot amarelo';
-          hdTxt.textContent = 'Executando...';
+          dot.className = 'kpi-dot amarelo';
+          st.textContent = d.parando ? 'Parando...' : 'Executando';
+          st.style.color = 'var(--amber)';
+          sub.textContent = d.parando ? 'Interrompendo execução agora' : 'Extraindo filiais no SSW';
+        } else if (d.cancelado) {
+          dot.className = 'kpi-dot vermelho';
+          st.textContent = 'Interrompido';
+          st.style.color = '#f87171';
+          sub.textContent = 'Parado manualmente pelo usuário';
         } else {
-          dot.className = 'dot verde';
-          hdTxt.textContent = 'Aguardando';
+          dot.className = 'kpi-dot verde';
+          st.textContent = 'Pronto';
+          st.style.color = 'var(--green)';
+          sub.textContent = 'Aguardando próximo horário';
         }
 
-        // Métricas
-        document.getElementById('m-status').textContent = d.rodando ? '⏳ Rodando' : '✔ Pronto';
-        document.getElementById('m-status').style.color = d.rodando ? 'var(--orange)' : 'var(--green)';
         document.getElementById('m-ultimo').textContent = d.ultimo || '—';
         document.getElementById('m-proximo').textContent = d.proximo || 'Sem agenda';
-        document.getElementById('m-rjo').textContent = d.rjo_existe ? '✔ Existe' : '✘ Não criada';
-        document.getElementById('m-rjo').style.color = d.rjo_existe ? 'var(--green)' : 'var(--text3)';
-        document.getElementById('m-rjo-sub').textContent = d.rjo_modificado ? `Atualizado: ${d.rjo_modificado}` : 'Ainda não gerada';
+        document.getElementById('m-filiais').textContent = `${d.filiais_prontas ?? 0}/${d.filiais_total ?? 5} filiais`;
+        document.getElementById('m-rjo-sub').textContent = d.rjo_modificado ? `Atualizado: ${d.rjo_modificado}` : 'Nenhuma planilha gerada';
 
-        // Botão executar
         const btnEx = document.getElementById('btn-executar');
-        btnEx.disabled = d.rodando;
-        btnEx.textContent = d.rodando ? '⏳ Rodando...' : 'Executar';
+        btnEx.disabled = estaRodando;
+        document.getElementById('btn-executar-txt').textContent = estaRodando ? 'Executando...' : 'Executar Agora';
 
-        // Progress bar execução
-        const prog = document.getElementById('prog-exec');
-        prog.classList.toggle('show', d.rodando);
+        const btnStop = document.getElementById('btn-parar');
+        btnStop.classList.toggle('active', estaRodando);
+        btnStop.disabled = !estaRodando || estaParando;
+        document.getElementById('btn-parar-txt').textContent = estaParando ? 'Parando...' : 'Parar Agora';
 
+        document.getElementById('prog-exec').classList.toggle('show', estaRodando);
       } catch (e) {
-        document.getElementById('hd-dot').className = 'dot vermelho';
-        document.getElementById('hd-status-text').textContent = 'Desconectado';
+        document.getElementById('kpi-dot').className = 'kpi-dot vermelho';
+        document.getElementById('m-status').textContent = 'Offline';
       }
     }
 
-    // ──────────────────────────────────────────────────────
-    //  LOGS
-    // ──────────────────────────────────────────────────────
+    async function carregarPlanilhas() {
+      try {
+        const r = await fetch('/api/planilhas');
+        const lista = await r.json();
+        const wrap = document.getElementById('lista-planilhas');
+        wrap.innerHTML = '';
+
+        lista.forEach(p => {
+          const row = document.createElement('div');
+          row.className = 'file-row';
+          row.innerHTML = `
+            <div class="file-left">
+              <div class="filial-badge ${p.existe ? '' : 'missing'}">${p.filial}</div>
+              <div class="file-meta">
+                <div class="file-name">${p.nome}</div>
+                <div class="file-info">${p.existe ? `${formatBytes(p.tamanho)} · ${p.modificado}` : 'Ainda não gerada'}</div>
+              </div>
+            </div>
+            ${p.existe
+              ? `<a href="/download/${p.filial}.xlsx" class="btn btn-ghost btn-sm">
+                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                   Baixar
+                 </a>`
+              : `<span style="font-size:0.74rem; color:var(--text-3);">Pendente</span>`
+            }
+          `;
+          wrap.appendChild(row);
+        });
+      } catch (e) {}
+    }
+
+    async function executarAgora() {
+      if (estaRodando) return;
+      try {
+        const r = await fetch('/api/executar', { method: 'POST' });
+        const d = await r.json();
+        if (d.ok) {
+          mostrarToast('Automação 081 iniciada!', 'ok');
+          atualizarStatus();
+        } else {
+          mostrarToast(d.msg, 'aviso');
+        }
+      } catch (e) {
+        mostrarToast('Erro ao comunicar com o servidor.', 'erro');
+      }
+    }
+
+    async function pararAgora() {
+      if (!estaRodando) return;
+      const btn = document.getElementById('btn-parar');
+      btn.disabled = true;
+      document.getElementById('btn-parar-txt').textContent = 'Parando...';
+      try {
+        const r = await fetch('/api/parar', { method: 'POST' });
+        const d = await r.json();
+        mostrarToast(d.msg || 'Parada solicitada!', d.ok ? 'aviso' : 'erro');
+        setTimeout(() => { atualizarStatus(); buscarLogs(); }, 350);
+      } catch (e) {
+        mostrarToast('Erro ao solicitar parada.', 'erro');
+      }
+    }
+
     function corDaLinha(txt) {
       const t = txt.toLowerCase();
-      if (t.includes('✔') || t.includes('sucesso') || t.includes('[sucesso]') || t.includes('ok')) return 'ok';
-      if (t.includes('✘') || t.includes('erro') || t.includes('[erro') || t.includes('falhou')) return 'erro';
+      if (t.includes('⛔') || t.includes('[stop]') || t.includes('✘') || t.includes('erro') || t.includes('falhou')) return 'erro';
+      if (t.includes('✔') || t.includes('sucesso')) return 'ok';
       if (t.includes('⚠') || t.includes('aviso') || t.includes('timeout')) return 'aviso';
-      if (t.includes('[servidor]') || t.includes('[agendamento]') || t.includes('[agenda]')) return 'info';
+      if (t.includes('[servidor]') || t.includes('[agendamento]') || t.includes('[agenda]') || t.includes('[keep-alive]')) return 'info';
       return 'default';
     }
 
@@ -867,14 +1179,24 @@
             box.appendChild(div);
           });
           logTotal = d.total;
+          document.getElementById('log-count').textContent = `${logTotal} linhas`;
           if (autoScroll) box.scrollTop = box.scrollHeight;
         }
-      } catch (e) { }
+      } catch (e) {}
     }
 
     function limparLog() {
       document.getElementById('log-box').innerHTML = '';
       logTotal = 0;
+      document.getElementById('log-count').textContent = '0 linhas';
+    }
+
+    async function copiarLog() {
+      const txt = document.getElementById('log-box').innerText;
+      try {
+        await navigator.clipboard.writeText(txt);
+        mostrarToast('Log copiado para a área de transferência.', 'ok');
+      } catch (e) {}
     }
 
     function toggleAutoScroll() {
@@ -882,152 +1204,17 @@
       document.getElementById('toggle-scroll').classList.toggle('on', autoScroll);
     }
 
-    // ──────────────────────────────────────────────────────
-    //  AGENDAMENTOS
-    // ──────────────────────────────────────────────────────
-    async function carregarAgendamentos() {
-      try {
-        const r = await fetch('/api/agendamentos');
-        agendamentos = await r.json();
-        renderizarLista();
-      } catch (e) { }
+    async function atualizarTudo() {
+      await Promise.all([atualizarStatus(), carregarPlanilhas(), buscarLogs()]);
     }
 
-    const todosHorarios = [];
-    for (let h = 0; h < 24; h++) {
-      for (let m = 0; m < 60; m += 30) {
-        todosHorarios.push(`${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`);
-      }
-    }
-
-    function renderizarLista() {
-      const grid = document.getElementById('schedule-grid');
-      grid.innerHTML = '';
-
-      todosHorarios.forEach(hora => {
-        const isChecked = agendamentos.some(a => a.hora === hora);
-        const label = document.createElement('label');
-        label.className = `time-checkbox ${isChecked ? 'checked' : ''}`;
-        
-        const input = document.createElement('input');
-        input.type = 'checkbox';
-        input.value = hora;
-        input.checked = isChecked;
-        
-        input.addEventListener('change', (e) => {
-          if (e.target.checked) {
-            label.classList.add('checked');
-            if (!agendamentos.find(a => a.hora === hora)) agendamentos.push({ hora });
-          } else {
-            label.classList.remove('checked');
-            agendamentos = agendamentos.filter(a => a.hora !== hora);
-          }
-          agendamentos.sort((a, b) => a.hora.localeCompare(b.hora));
-        });
-
-        label.appendChild(input);
-        label.appendChild(document.createTextNode(hora));
-        grid.appendChild(label);
-      });
-    }
-
-    async function salvarAgendamentos() {
-      const prog = document.getElementById('prog-salvar');
-      prog.classList.add('show');
-      try {
-        const r = await fetch('/api/agendamentos', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ agendamentos })
-        });
-        const d = await r.json();
-        if (d.ok) {
-          mostrarToast(`${d.quantidade} agendamento(s) salvos com sucesso!`, 'ok');
-          await atualizarStatus();
-        }
-      } catch (e) {
-        mostrarToast('Erro ao salvar agendamentos!', 'erro');
-      } finally {
-        prog.classList.remove('show');
-      }
-    }
-
-    // ──────────────────────────────────────────────────────
-    //  AÇÕES
-    // ──────────────────────────────────────────────────────
-    async function executarAgora() {
-      if (estaRodando) { mostrarToast('Automação já está rodando!', 'aviso'); return; }
-      try {
-        const r = await fetch('/api/executar', { method: 'POST' });
-        const d = await r.json();
-        if (d.ok) {
-          mostrarToast('🚀 Automação iniciada!', 'ok');
-          document.getElementById('prog-exec').classList.add('show');
-        } else {
-          mostrarToast(d.msg, 'aviso');
-        }
-      } catch (e) {
-        mostrarToast('Erro ao comunicar com o servidor!', 'erro');
-      }
-    }
-
-    async function abrirRjo() {
-      try {
-        const r = await fetch('/api/abrir_rjo', { method: 'POST' });
-        const d = await r.json();
-        if (!d.ok) mostrarToast(d.msg, 'aviso');
-        else mostrarToast('Abrindo RJO.xlsx...', 'ok');
-      } catch (e) {
-        mostrarToast('Erro ao abrir arquivo!', 'erro');
-      }
-    }
-
-    // ──────────────────────────────────────────────────────
-    //  DOWNLOADS
-    // ──────────────────────────────────────────────────────
-    async function carregarPlanilhas() {
-      try {
-        const r = await fetch('/api/planilhas');
-        const d = await r.json();
-        const lista = document.getElementById('lista-planilhas');
-        lista.innerHTML = '';
-        if (d.length === 0) {
-          lista.innerHTML = '<span style="color:var(--text3); font-size:0.85rem;">Nenhuma planilha encontrada. Execute a automação primeiro.</span>';
-          return;
-        }
-        d.forEach(p => {
-          const btn = document.createElement('a');
-          const filial = p.nome.replace('.xlsx', '');
-          btn.href = `/download/${filial}.xlsx`;
-          btn.className = 'btn btn-green';
-          btn.style.textDecoration = 'none';
-          btn.innerHTML = `⬇ Baixar ${p.nome}`;
-          btn.title = `Modificado em: ${p.modificado}`;
-          lista.appendChild(btn);
-        });
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-
-
-    // ──────────────────────────────────────────────────────
-    //  INICIALIZAÇÃO + POLLING
-    // ──────────────────────────────────────────────────────
     (async () => {
       await carregarAgendamentos();
-      await atualizarStatus();
-      await buscarLogs();
-
-      await carregarPlanilhas();
-
-      // Polling a cada 2s (status) e 1.5s (logs)
+      await atualizarTudo();
       setInterval(atualizarStatus, 2000);
       setInterval(buscarLogs, 1500);
       setInterval(carregarPlanilhas, 5000);
     })();
   </script>
 </body>
-
 </html>

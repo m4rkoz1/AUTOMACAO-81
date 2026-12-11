@@ -530,13 +530,7 @@ async def executar_automacao():
             context = await browser.new_context(**context_kwargs)
             FILIAIS = ["RJO", "FSP", "TRA", "BAR", "ARA"]
 
-            # Limpa todas as planilhas existentes ANTES da extração
-            for filial in FILIAIS:
-                old_file = BASE_DIR / f"{filial}.xlsx"
-                if old_file.exists():
-                    old_file.unlink()
-
-            # Cria página única para toda a sessão
+            # Cria página única para toda a sessão (sobrescreve cada planilha apenas quando baixar com sucesso)
             page = await context.new_page()
             page.on("dialog", lambda dialog: asyncio.create_task(dialog.accept()))
 
@@ -628,6 +622,11 @@ async def executar_automacao():
         log(f"║  Fim: {get_agora().strftime('%d/%m/%Y %H:%M:%S')}                       ║")
         log("╚══════════════════════════════════════════════╝")
         return True
+
+    except asyncio.CancelledError:
+        log("⛔ [STOP] Automação 081 interrompida imediatamente pelo usuário!")
+        limpar_cache()
+        raise
 
     except Exception as e:
         log(f"✘ ERRO NA AUTOMAÇÃO: {e}")

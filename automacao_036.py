@@ -484,74 +484,81 @@ async def executar_automacao():
     arquivo_baixado = None
     passo_falhou = ""
 
-    async with async_playwright() as pw:
-        browser = await pw.chromium.launch(
-            headless=True,
-            downloads_path=CONFIG["pasta_download"],
-            args=[
-                "--no-sandbox",
-                "--disable-dev-shm-usage",
-                "--disable-blink-features=AutomationControlled",
-            ]
-        )
+    try:
+        async with async_playwright() as pw:
+            browser = await pw.chromium.launch(
+                headless=True,
+                downloads_path=CONFIG["pasta_download"],
+                args=[
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage",
+                    "--disable-blink-features=AutomationControlled",
+                ]
+            )
 
-        storage_file = BASE_DIR / "storage_state.json"
-        context_kwargs = {
-            "accept_downloads": True,
-            "viewport": {"width": 1400, "height": 900},
-            "ignore_https_errors": True,
-            "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-            "locale": "pt-BR",
-        }
-        if storage_file.exists():
-            log(f"Carregando sessão existente de {storage_file.name}...")
-            context_kwargs["storage_state"] = str(storage_file)
+            storage_file = BASE_DIR / "storage_state.json"
+            context_kwargs = {
+                "accept_downloads": True,
+                "viewport": {"width": 1400, "height": 900},
+                "ignore_https_errors": True,
+                "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+                "locale": "pt-BR",
+            }
+            if storage_file.exists():
+                log(f"Carregando sessão existente de {storage_file.name}...")
+                context_kwargs["storage_state"] = str(storage_file)
 
-        context = await browser.new_context(**context_kwargs)
+            context = await browser.new_context(**context_kwargs)
 
-        page = await context.new_page()
-        page.on("dialog", lambda dialog: asyncio.create_task(dialog.accept()))
-        popup = None
+            page = await context.new_page()
+            page.on("dialog", lambda dialog: asyncio.create_task(dialog.accept()))
+            popup = None
 
-        try:
-            # Passo 1: Login
-            await fazer_login(page, context)
-
-            # Passo 2: Filial MTZ + Relatório 036 (abre popup)
-            popup = await selecionar_filial_e_relatorio(page, context)
-
-            # Passo 3: Preencher campos no POPUP (Excel=S, datas)
-            await preencher_campos_relatorio(popup)
-
-            # Passo 4: Clicar ► e baixar (no POPUP)
-            arquivo_baixado = await clicar_gerar_e_baixar(popup, context)
-
-            # Passo 5: Salvar arquivo final (apenas se houve download)
-            if arquivo_baixado:
-                salvar_arquivo_final(arquivo_baixado)
-            else:
-                passo_falhou = "Passo 4/5 (download)"
-                log("⚠ [AVISO] Pulando Passo 5 (salvar arquivo final) — não houve download.")
-
-        except Exception as e_passo:
-            passo_falhou = passo_falhou or f"erro durante os passos ({e_passo})"
-            log(f"⚠ [AVISO] {passo_falhou} — prosseguindo para limpeza e fechamento.")
-            import traceback as _tb
-            _tb.print_exc()
-        finally:
             try:
-                if popup is not None and not (popup is page):
-                    await popup.close()
-            except Exception:
-                pass
-            try:
-                await page.close()
-            except Exception:
-                pass
-            try:
-                await browser.close()
-            except Exception:
-                pass
+                # Passo 1: Login
+                await fazer_login(page, context)
+
+                # Passo 2: Filial MTZ + Relatório 036 (abre popup)
+                popup = await selecionar_filial_e_relatorio(page, context)
+
+                # Passo 3: Preencher campos no POPUP (Excel=S, datas)
+                await preencher_campos_relatorio(popup)
+
+                # Passo 4: Clicar ► e baixar (no POPUP)
+                arquivo_baixado = await clicar_gerar_e_baixar(popup, context)
+
+                # Passo 5: Salvar arquivo final (apenas se houve download)
+                if arquivo_baixado:
+                    salvar_arquivo_final(arquivo_baixado)
+                else:
+                    passo_falhou = "Passo 4/5 (download)"
+                    log("⚠ [AVISO] Pulando Passo 5 (salvar arquivo final) — não houve download.")
+
+            except asyncio.CancelledError:
+                raise
+            except Exception as e_passo:
+                passo_falhou = passo_falhou or f"erro durante os passos ({e_passo})"
+                log(f"⚠ [AVISO] {passo_falhou} — prosseguindo para limpeza e fechamento.")
+                import traceback as _tb
+                _tb.print_exc()
+            finally:
+                try:
+                    if popup is not None and not (popup is page):
+                        await popup.close()
+                except Exception:
+                    pass
+                try:
+                    await page.close()
+                except Exception:
+                    pass
+                try:
+                    await browser.close()
+                except Exception:
+                    pass
+    except asyncio.CancelledError:
+        log("⛔ [STOP] Automação 036 interrompida imediatamente pelo usuário!")
+        limpar_cache()
+        raise
 
     # Passo 6: Limpar cache
     try:
